@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14342B">
+<title>ระบบขอ OT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  /* ฟอนต์ Sarabun = ฟอนต์ไทยแบบมีหัว อ่านง่ายบนมือถือ */
+  :root{
+    --bg:#F4F2EC; --surface:#FFFFFF; --ink:#18221E; --ink2:#55605A; --ink3:#89938D; --line:#E3E0D7;
+    --brand:#14342B; --accent:#0E7C5A; --accent-soft:#E2F1EA;
+    --ok:#0E7C5A; --ok-soft:#E2F1EA; --warn:#B7791F; --warn-soft:#FBF0DC; --bad:#C2412D; --bad-soft:#FBE7E2;
+    --muted:#6B7280; --muted-soft:#EEEEEC; --hol:#7C3AED; --hol-soft:#F1EBFE;
+    --r:14px; --shadow:0 1px 2px rgba(20,52,43,.06),0 4px 14px rgba(20,52,43,.06);
+    --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Sarabun",system-ui,sans-serif;font-size:16px;line-height:1.5}
+  button,input,textarea,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  header{background:var(--brand);color:#fff;padding:calc(14px + var(--safe-t)) 18px 22px}
+  header .co{font-size:12.5px;opacity:.7;margin-bottom:6px}
+  header .row{display:flex;align-items:center;gap:12px}
+  .avatar{width:44px;height:44px;border-radius:50%;background:#2B5A4C center/cover;flex:none;display:grid;place-items:center;font-weight:600;font-size:18px}
+  header h1{font-size:18px;margin:0;font-weight:600;line-height:1.3}
+  header .sub{font-size:13px;opacity:.78}
+  header .role{margin-left:auto;font-size:12px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.15);white-space:nowrap}
+  .demo-bar{background:#FFF6D6;color:#6B5310;font-size:13px;padding:7px 12px;display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
+  .demo-bar button{border:1px solid #D8C27A;background:#fff;border-radius:99px;padding:2px 10px;font-size:12.5px}
+  .demo-bar button.on{background:#6B5310;color:#fff;border-color:#6B5310}
+
+  main{padding:0 14px calc(96px + var(--safe-b));margin:-10px auto 0;position:relative;max-width:620px}
+  .card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;margin-bottom:12px}
+  .card h2{font-size:16px;margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h2 .n{width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:13px;display:grid;place-items:center;font-weight:700;flex:none}
+  .lbl{display:block;font-size:13.5px;color:var(--ink2);margin:0 0 6px}
+  .muted{color:var(--ink3);font-size:13.5px}
+
+  .inp{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:10px 12px;background:#FBFAF7;outline:none;min-height:46px;font-size:16px}
+  .inp:focus{border-color:var(--accent);background:#fff}
+  textarea.inp{min-height:78px;resize:vertical}
+  select.inp{appearance:auto}
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+  .chip{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:6px 13px;font-size:14.5px;min-height:38px;white-space:nowrap}
+  .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .chip.hint{border-color:var(--accent);color:var(--accent);font-weight:600}
+  .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--muted-soft);border-radius:12px;padding:4px}
+  .seg button{border:0;background:transparent;border-radius:9px;padding:9px 6px;font-weight:500;color:var(--ink2);min-height:42px}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+
+  .shiftbox{display:flex;gap:10px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--muted-soft);font-size:14.5px}
+  .shiftbox.hol{background:var(--hol-soft);color:#4C1D95}
+  .code{display:inline-grid;place-items:center;min-width:34px;height:28px;padding:0 6px;border-radius:7px;font-weight:700;font-size:13.5px;color:#fff;flex:none}
+
+  .hours{display:flex;align-items:baseline;gap:8px;padding:14px;border-radius:12px;background:var(--accent-soft);margin-top:12px;flex-wrap:wrap}
+  .hours b{font-size:32px;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+  .hours span{color:var(--ink2);font-size:14px}
+  .hours.err{background:var(--bad-soft)} .hours.err b{color:var(--bad)}
+  .warn-line{margin-top:10px;font-size:14px;color:var(--bad);background:var(--bad-soft);border-radius:10px;padding:8px 12px}
+
+  .btn{border:0;border-radius:12px;padding:12px 16px;font-weight:600;min-height:48px;width:100%;background:var(--accent);color:#fff;font-size:16px}
+  .btn:disabled{opacity:.45;cursor:default}
+  .btn.sec{background:var(--muted-soft);color:var(--ink)}
+  .btn.danger{background:var(--bad)}
+  .btn.sm{min-height:40px;padding:7px 12px;font-size:14.5px;width:auto;border-radius:10px}
+  .btn.ghost{background:transparent;color:var(--bad);border:1.5px solid var(--bad-soft)}
+
+  .team-tools{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+  .team-list{max-height:300px;overflow:auto;border:1.5px solid var(--line);border-radius:12px}
+  .member{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .member:last-child{border-bottom:0}
+  .member .meta{flex:1}
+  .member .meta small{color:var(--ink3);display:block;font-size:13px}
+  input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none}
+  .switch{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14.5px;color:var(--ink2)}
+
+  .req{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:13px 14px;margin-bottom:10px;display:flex;gap:12px}
+  .req .date{flex:none;width:52px;text-align:center;border-radius:11px;background:var(--muted-soft);padding:6px 0;align-self:flex-start}
+  .req .date b{display:block;font-size:21px;line-height:1.1}
+  .req .date small{font-size:12px;color:var(--ink2)}
+  .req .date.hol{background:var(--hol-soft);color:#4C1D95}
+  .req .body{flex:1}
+  .req .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .req .time{font-weight:600;font-variant-numeric:tabular-nums}
+  .req .reason{color:var(--ink2);font-size:14.5px;margin-top:2px;word-break:break-word}
+  .req .foot{font-size:13px;color:var(--ink3);margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
+  .req .actions{display:flex;gap:8px;margin-top:10px}
+  .req .actions .btn{flex:1}
+  .req.sel{outline:2px solid var(--accent)}
+  .pill{font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap}
+  .pill.รออนุมัติ{background:var(--warn-soft);color:#8A5A12}
+  .pill.อนุมัติ{background:var(--ok-soft);color:var(--ok)}
+  .pill.ไม่อนุมัติ{background:var(--bad-soft);color:var(--bad)}
+  .pill.ยกเลิก{background:var(--muted-soft);color:var(--muted)}
+  .pill.hol{background:var(--hol-soft);color:#5B21B6}
+
+  .monthnav{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:6px;margin-bottom:12px}
+  .monthnav button{border:0;background:transparent;width:44px;height:40px;border-radius:10px;font-size:22px;color:var(--ink2)}
+  .monthnav b{font-weight:600;text-align:center}
+  .stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+  .stat{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:13px 14px}
+  .stat small{color:var(--ink2);font-size:13.5px;display:flex;align-items:center;gap:6px}
+  .stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums;line-height:1.25;margin-top:2px}
+  .stat b em{font-style:normal;font-size:14px;color:var(--ink3);font-weight:500;margin-left:3px}
+  .dot{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+  .filters{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
+  .filters .chip{flex:none}
+  .empty{text-align:center;color:var(--ink3);padding:36px 10px}
+  .empty .ic{font-size:34px;display:block;margin-bottom:4px}
+
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;color:var(--ink2);margin:-4px 0 12px}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .hbar{margin-bottom:12px}
+  .hbar .lab{display:flex;justify-content:space-between;font-size:14.5px;margin-bottom:5px;gap:8px}
+  .hbar .lab span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hbar .lab b{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+  .track{height:12px;border-radius:4px;background:var(--muted-soft);display:flex;gap:2px;overflow:hidden}
+  .track i{display:block;height:100%}
+  .track i:first-child{border-radius:4px 0 0 4px} .track i:last-child{border-radius:0 4px 4px 0} .track i:only-child{border-radius:4px}
+  .badge-over{font-size:11.5px;background:var(--bad-soft);color:var(--bad);padding:1px 7px;border-radius:99px;font-weight:600;margin-left:6px}
+  .cols{display:flex;align-items:flex-end;gap:3px;height:120px;border-bottom:1px solid var(--line);padding-top:8px}
+  .cols .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;cursor:pointer}
+  .cols .c i{display:block;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px}
+  .cols .c.on i{background:var(--brand)} .cols .c.zero i{background:transparent}
+  .axis{display:flex;justify-content:space-between;font-size:12px;color:var(--ink3);margin-top:4px}
+  .readout{font-size:14px;color:var(--ink2);min-height:22px;margin-top:6px}
+  .alert{border-radius:12px;background:var(--bad-soft);color:#7A2618;padding:12px 14px;font-size:14.5px;margin-bottom:12px}
+  .alert b{display:block;margin-bottom:4px}
+
+  /* roster grid */
+  .rgrid{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed}
+  .rgrid th{font-size:12px;font-weight:500;color:var(--ink2);padding:2px 0;text-align:center}
+  .rgrid th.today{color:var(--accent);font-weight:700}
+  .rgrid th:first-child,.rgrid td:first-child{width:30%;text-align:left}
+  .rgrid td{text-align:center;padding:0}
+  .rgrid td:first-child{font-size:13.5px;line-height:1.25;padding-right:4px}
+  .rgrid td:first-child small{display:block;color:var(--ink3);font-size:11.5px}
+  .rgrid .code{width:100%;min-width:0;height:34px;font-size:12.5px}
+  .daylist .d{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .daylist .d:last-child{border-bottom:0}
+  .daylist .d .w{width:92px;flex:none;font-size:14.5px}
+  .daylist .d.today .w{color:var(--accent);font-weight:700}
+
+  table.tv{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+  table.tv th,table.tv td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+  table.tv td.n,table.tv th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  details summary{font-size:14px;color:var(--accent);cursor:pointer;margin-top:4px}
+  .scroll{overflow-x:auto}
+
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + var(--safe-b));z-index:20}
+  nav.tabs button{flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:12.5px;color:var(--ink3);padding:4px 0;position:relative;min-height:50px}
+  nav.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  nav.tabs button.on{color:var(--brand);font-weight:600}
+  nav.tabs .cnt{position:absolute;top:0;left:calc(50% + 6px);background:var(--bad);color:#fff;font-size:11px;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 5px;font-weight:700}
+
+  .actionbar{position:fixed;left:0;right:0;bottom:calc(64px + var(--safe-b));padding:10px 14px;background:linear-gradient(to top,var(--bg) 70%,transparent);z-index:15;display:flex;gap:10px;max-width:620px;margin:0 auto}
+  .submitbar{position:sticky;bottom:calc(74px + var(--safe-b));z-index:5;padding-top:4px}
+
+  .backdrop{position:fixed;inset:0;background:rgba(10,20,16,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
+  .sheet{background:#fff;width:100%;max-width:620px;border-radius:20px 20px 0 0;padding:20px 18px calc(18px + var(--safe-b));max-height:86vh;overflow:auto;animation:up .2s ease-out}
+  .sheet h3{margin:0 0 10px;font-size:18px}
+  .sheet .btns{display:flex;gap:10px;margin-top:16px}
+  .res{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .res:last-child{border-bottom:0}
+  .res .ic{flex:none;width:24px;text-align:center}
+  .res small{display:block;color:var(--ink2);font-size:13.5px}
+  .toast{position:fixed;left:50%;bottom:calc(86px + var(--safe-b));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;z-index:60;box-shadow:var(--shadow);max-width:90vw;text-align:center;animation:fade .2s}
+  .loading{position:fixed;inset:0;background:rgba(244,242,236,.7);z-index:50;display:grid;place-items:center}
+  .spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:rot .8s linear infinite}
+  .boot{min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px}
+  @keyframes rot{to{transform:rotate(360deg)}} @keyframes fade{from{opacity:0}} @keyframes up{from{transform:translateY(30px);opacity:.4}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><div class="boot"><div><div class="spin" style="margin:0 auto 12px"></div>กำลังเปิดระบบ OT…</div></div></div>
+
+<script>
+/* ==================================================================
+ *  ตั้งค่า — แก้ 2 บรรทัดนี้หลังติดตั้ง
+ *  LIFF_ID : '2012970333-4yDsJOmU'
+ *  API_URL : 'https://script.google.com/macros/s/AKfycbzRgiNIqfR-MP1AyEeszzoYbo1u8bAAGojLogPy92xFr70bLC0l6FpbVeou0LfEJZurxA/exec'
+ *  ยังไม่ใส่ LIFF_ID หรือเปิดด้วย ?demo=1 → "โหมดตัวอย่าง" (ข้อมูลจำลอง)
+ * ================================================================== */
+const CONFIG = {
+  LIFF_ID: '',
+  API_URL: '',
+};
+const DEMO = !CONFIG.LIFF_ID || new URLSearchParams(location.search).has('demo');
+
+const S = {
+  me: null, team: [], cfg: null, profile: null, tab: 'req', myShifts: {}, shiftList: [], depts: [],
+  form: { mode: 'self', date: '', start: '', end: '', reason: '', sel: {}, q: '', notify: true, teamShift: null },
+  my: { month: '', filter: 'all', items: null },
+  pend: { items: null, sel: {} },
+  ros: { start: '', scope: 'me', dept: '', data: null },
+  data: { view: 'dash', month: '', dept: '', dash: null, day: null, search: null, sq: '', sstatus: '', people: null, pq: '' },
+};
+
+/* ---------- utils ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const jsq = v => esc(JSON.stringify(v));
+const TH_M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const TH_MF = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+const TH_D = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+const bkkToday = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const today = () => (S.cfg && S.cfg.today) || bkkToday();
+function addDays(iso, n) { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function addMonth(ym, n) { let [y, m] = ym.split('-').map(Number); m += n; while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; } return y + '-' + String(m).padStart(2, '0'); }
+const dow = iso => new Date(iso + 'T00:00:00Z').getUTCDay();
+const monday = iso => addDays(iso, -((dow(iso) + 6) % 7));
+function thDate(iso) { const [y, m, d] = iso.split('-').map(Number); return TH_D[dow(iso)] + ' ' + d + ' ' + TH_M[m - 1] + ' ' + (y + 543); }
+function thShort(iso) { const [, m, d] = iso.split('-').map(Number); return d + ' ' + TH_M[m - 1]; }
+function thMonth(ym) { const [y, m] = ym.split('-').map(Number); return TH_MF[m - 1] + ' ' + (y + 543); }
+const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const fromMin = m => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+function calcHours(s, e) { if (!s || !e) return 0; let d = toMin(e) - toMin(s); if (d <= 0) d += 1440; return Math.round(d / 60 * 100) / 100; }
+const fmtH = h => (Math.round(h * 100) / 100).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+function toast(msg, ms) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms || 2600); }
+function loading(on) { let l = $('#ld'); if (on && !l) { l = document.createElement('div'); l.id = 'ld'; l.className = 'loading'; l.innerHTML = '<div class="spin"></div>'; document.body.appendChild(l); } if (!on && l) l.remove(); }
+function sheet(html) { closeSheet(); const b = document.createElement('div'); b.className = 'backdrop'; b.id = 'sh'; b.innerHTML = '<div class="sheet" role="dialog">' + html + '</div>'; b.addEventListener('click', e => { if (e.target === b) closeSheet(); }); document.body.appendChild(b); }
+function closeSheet() { const s = $('#sh'); if (s) s.remove(); }
+const isAppr = () => S.me && (S.me.isApprover || S.me.isAdmin);
+const isAdmin = () => S.me && S.me.isAdmin;
+const spin = '<div class="empty"><div class="spin" style="margin:0 auto"></div></div>';
+
+/* สีประจำรหัสกะ (มีตัวอักษรกำกับเสมอ ไม่ใช้สีอย่างเดียว) */
+const SHIFT_COLORS = ['#2563EB', '#0E7C5A', '#B7791F', '#7C3AED', '#C2412D', '#0F766E', '#9D174D', '#4D7C0F'];
+function shiftColor(code, off) {
+  if (off) return '#A8A29E';
+  const list = S.shiftList.filter(s => !s.off).map(s => s.code);
+  const i = list.indexOf(code);
+  return i < 0 ? '#6B7280' : SHIFT_COLORS[i % SHIFT_COLORS.length];
+}
+const codeChip = s => `<span class="code" style="background:${shiftColor(s.code, s.off)}" title="${esc(s.name)}">${esc(s.off ? 'หยุด' : s.code)}</span>`;
+const shiftText = s => s.off ? 'วันหยุด' : esc(s.name) + (s.start ? ` ${esc(s.start)}–${esc(s.end)}` : '');
+
+/* ตรวจทับเวลากะ (ฝั่งแอป — ฝั่งเซิร์ฟเวอร์ตรวจซ้ำ) */
+function clientConflict(date, start, end, shiftMap) {
+  if (!S.cfg.blockOverlap || !start || !end) return '';
+  const os = toMin(start), oe = os + Math.round(calcHours(start, end) * 60);
+  for (const [d, off] of [[date, 0], [addDays(date, -1), -1440], [addDays(date, 1), 1440]]) {
+    const s = shiftMap[d];
+    if (!s || s.off || !s.start || !s.end) continue;
+    const a = toMin(s.start) + off, b = a + Math.round(calcHours(s.start, s.end) * 60);
+    if (os < b && a < oe) return `ทับเวลากะ ${s.name} (${s.start}–${s.end}${off ? ' ของ' + thDate(d) : ''})`;
+  }
+  return '';
+}
+
+/* ---------- API ---------- */
+async function api(action, data) {
+  if (DEMO) return demoApi(action, data || {});
+  const res = await fetch(CONFIG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, data: data || {}, idToken: liff.getIDToken() }) });
+  const j = await res.json();
+  if (j.code === 'TOKEN_INVALID') { liff.logout(); liff.login({ redirectUri: location.href }); throw new Error('กำลังเข้าสู่ระบบใหม่…'); }
+  return j;
+}
+async function call(action, data, opt) {
+  opt = opt || {};
+  if (!opt.quiet) loading(true);
+  try { const j = await api(action, data); if (!j.ok && !opt.allowFail) toast(j.error || 'เกิดข้อผิดพลาด'); return j; }
+  catch (e) { toast(e.message || 'เชื่อมต่อไม่ได้'); return { ok: false, error: e.message }; }
+  finally { if (!opt.quiet) loading(false); }
+}
+
+/* ---------- boot ---------- */
+async function boot() {
+  try {
+    if (!DEMO) {
+      await liff.init({ liffId: CONFIG.LIFF_ID });
+      if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+      try { S.profile = await liff.getProfile(); } catch (e) { /* ไม่บังคับ */ }
+    }
+    await loadMe();
+  } catch (e) {
+    $('#app').innerHTML = `<div class="boot"><div><div style="font-size:36px">⚠️</div><b>เปิดแอปไม่สำเร็จ</b><p style="color:var(--ink2)">${esc(e.message)}</p><button class="btn" onclick="location.reload()">ลองใหม่</button></div></div>`;
+  }
+}
+async function loadMe() {
+  const j = await api('me');
+  if (!j.ok && j.code === 'NOT_REGISTERED') return renderRegister();
+  if (!j.ok) throw new Error(j.error);
+  S.me = j.me; S.team = j.team || []; S.cfg = j.config; S.myShifts = j.myShifts || {}; S.shiftList = j.shifts || []; S.depts = j.depts || [];
+  const t = today();
+  S.form.date = S.form.date || t;
+  S.my.month = S.my.month || t.slice(0, 7);
+  S.data.month = S.data.month || t.slice(0, 7);
+  S.ros.start = S.ros.start || monday(t);
+  if (!S.form.start) suggestTimes();
+  if (!isAppr() && (S.tab === 'pend' || S.tab === 'data')) S.tab = 'req';
+  render();
+  if (isAppr()) refreshPending(true);
+}
+function suggestTimes() {
+  const s = S.myShifts[S.form.date];
+  const st = s && !s.off && s.end ? s.end : (s && s.off ? '08:00' : '17:00');
+  S.form.start = st; S.form.end = fromMin(toMin(st) + (s && s.off ? 8 * 60 : 3 * 60));
+}
+
+function renderRegister() {
+  $('#app').innerHTML = header(true) + `<main style="margin-top:14px"><div class="card">
+    <h2>👋 ลงทะเบียนครั้งแรก</h2>
+    <p style="margin:0 0 12px;color:var(--ink2)">กรอกรหัสพนักงานเพื่อผูกกับบัญชี LINE นี้ (ทำครั้งเดียว)</p>
+    <label class="lbl" for="regId">รหัสพนักงาน</label>
+    <input id="regId" class="inp" placeholder="เช่น E001" autocapitalize="characters" autocomplete="off">
+    <div style="height:12px"></div><button class="btn" onclick="doRegister()">ลงทะเบียน</button></div></main>`;
+}
+async function doRegister() {
+  const id = $('#regId').value.trim();
+  if (!id) return toast('กรุณากรอกรหัสพนักงาน');
+  const j = await call('register', { empId: id });
+  if (j.ok) { toast('ลงทะเบียนสำเร็จ'); loadMe(); }
+}
+
+/* ---------- layout ---------- */
+const ICONS = {
+  req: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16M12 13v4M10 15h4"/></svg>',
+  my: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  ros: '<svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M9 9.5v10M15 9.5v10"/></svg>',
+  pend: '<svg viewBox="0 0 24 24"><path d="M9 11.5l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="3"/></svg>',
+  data: '<svg viewBox="0 0 24 24"><path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/></svg>',
+};
+function header(minimal) {
+  const p = S.profile, me = S.me;
+  const pic = p && p.pictureUrl ? `style="background-image:url('${esc(p.pictureUrl)}')"` : '';
+  const demo = DEMO ? `<div class="demo-bar">โหมดตัวอย่าง · มุมมอง
+      ${[['A001', 'Admin'], ['S001', 'หัวหน้า'], ['E001', 'พนักงาน'], ['NEW', 'ยังไม่ลงทะเบียน']].map(([k, l]) => `<button class="${DEMO_USER === k ? 'on' : ''}" onclick="demoSwitch('${k}')">${l}</button>`).join('')}</div>` : '';
+  return demo + `<header>${S.cfg ? `<div class="co">${esc(S.cfg.company)} · ระบบขอ OT</div>` : ''}<div class="row">
+      <div class="avatar" ${pic}>${pic || !me ? '' : esc(me.name.trim().charAt(0))}</div>
+      <div><h1>${me ? esc(me.name) : 'ระบบขอ OT'}</h1><div class="sub">${me ? esc(me.empId + ' · ' + (me.position ? me.position + ' · ' : '') + me.dept) : 'กรุณาลงทะเบียน'}</div></div>
+      ${me && !minimal ? `<span class="role">${me.isAdmin ? 'Admin' : me.isApprover ? 'หัวหน้า' : 'พนักงาน'}</span>` : ''}
+    </div></header>`;
+}
+function render() {
+  const tabs = [['req', 'ขอ OT'], ['my', 'ประวัติ'], ['ros', 'ตารางกะ']];
+  if (isAppr()) tabs.push(['pend', 'อนุมัติ'], ['data', isAdmin() ? 'ข้อมูล' : 'สรุป']);
+  const cnt = S.pend.items ? S.pend.items.length : 0;
+  $('#app').innerHTML = header() + '<main id="view"></main><nav class="tabs">' + tabs.map(([k, l]) =>
+    `<button class="${S.tab === k ? 'on' : ''}" onclick="go('${k}')" aria-label="${l}">${ICONS[k]}${l}${k === 'pend' && cnt ? `<span class="cnt">${cnt > 99 ? '99+' : cnt}</span>` : ''}</button>`).join('') + '</nav>';
+  ({ req: viewReq, my: viewMy, ros: viewRos, pend: viewPend, data: viewData })[S.tab]();
+}
+function go(t) { S.tab = t; closeSheet(); render(); window.scrollTo(0, 0); }
+
+/* ==================================================================
+ *  ขอ OT
+ * ================================================================== */
+function viewReq() {
+  const f = S.form, c = S.cfg, t = today();
+  const team = isAppr() && f.mode === 'team';
+  const h = calcHours(f.start, f.end), bad = h <= 0 || h > c.maxHours;
+  const overnight = f.start && f.end && toMin(f.end) <= toMin(f.start);
+  const myShift = S.myShifts[f.date];
+  const conflict = !team ? clientConflict(f.date, f.start, f.end, S.myShifts) : '';
+  const selIds = Object.keys(f.sel).filter(k => f.sel[k]);
+  const q = f.q.trim().toLowerCase();
+  const list = S.team.filter(m => !q || (m.name + m.empId + m.dept).toLowerCase().includes(q));
+  const ts = f.teamShift && f.teamShift.date === f.date ? f.teamShift.map : null;
+  if (team && !ts) loadTeamShift();
+  const hint = myShift && !myShift.off && myShift.end ? [myShift.end, myShift.start ? fromMin(toMin(myShift.start) - 120) : null].filter(Boolean) : [];
+  const startChips = [...new Set(hint.concat(myShift && myShift.off ? ['08:00', '09:00', '13:00'] : ['17:00', '18:00']))].slice(0, 5);
+  let n = 1;
+
+  $('#view').innerHTML = `
+    ${isAppr() ? `<div class="card" style="padding:10px"><div class="seg">
+      <button class="${!team ? 'on' : ''}" onclick="setF('mode','self')">ขอให้ตัวเอง</button>
+      <button class="${team ? 'on' : ''}" onclick="setF('mode','team')">บันทึกให้ทีม${selIds.length ? ' (' + selIds.length + ')' : ''}</button></div></div>` : ''}
+
+    <div class="card"><h2><span class="n">${n++}</span>วันที่ทำ OT</h2>
+      <input type="date" class="inp" value="${f.date}" min="${addDays(t, -c.backDays)}" max="${addDays(t, c.aheadDays)}" onchange="setDate(this.value)" aria-label="วันที่ทำ OT">
+      <div class="chips">${[['เมื่อวาน', addDays(t, -1)], ['วันนี้', t], ['พรุ่งนี้', addDays(t, 1)]].map(([l, d]) => `<button class="chip ${f.date === d ? 'on' : ''}" onclick="setDate('${d}')">${l}</button>`).join('')}</div>
+      ${!team && myShift ? `<div class="shiftbox ${myShift.off ? 'hol' : ''}">${codeChip(myShift)}<div><b>${thDate(f.date)}</b><br>${myShift.off ? 'วันหยุดของคุณ — นับเป็น OT วันหยุด' : 'กะของคุณ: ' + shiftText(myShift)}</div></div>`
+        : `<div class="muted" style="margin-top:8px">${thDate(f.date)}</div>`}
+    </div>
+
+    ${team ? `<div class="card"><h2><span class="n">${n++}</span>เลือกพนักงาน</h2>
+      <div class="team-tools">
+        <input id="tq" class="inp" style="min-height:42px" placeholder="ค้นหาชื่อ / รหัส / แผนก" value="${esc(f.q)}" oninput="S.form.q=this.value;viewReq();const i=$('#tq');i.focus();i.setSelectionRange(i.value.length,i.value.length)">
+        <button class="btn sm sec" onclick="selAll(${list.length && list.every(m => f.sel[m.empId]) ? 'false' : 'true'})">${list.length && list.every(m => f.sel[m.empId]) ? 'ล้าง' : 'ทั้งหมด'}</button>
+      </div>
+      <div class="team-list">${list.map(m => { const s = ts && ts[m.empId];
+        return `<label class="member"><input type="checkbox" ${f.sel[m.empId] ? 'checked' : ''} onchange="S.form.sel[${jsq(m.empId)}]=this.checked;viewReq()">
+        <div class="meta">${esc(m.name)}<small>${esc(m.empId)} · ${esc(m.dept)}${s ? ' · ' + (s.off ? 'วันหยุด' : esc(s.name) + ' ' + esc(s.start) + '–' + esc(s.end)) : ''}</small></div>${s ? codeChip(s) : ''}</label>`; }).join('') || '<div class="empty" style="padding:18px">ไม่พบพนักงาน</div>'}</div>
+      <label class="switch"><input type="checkbox" ${f.notify ? 'checked' : ''} onchange="S.form.notify=this.checked"> แจ้งพนักงานทาง LINE (ใช้โควตา 1 ข้อความ/คน)</label>
+      <p class="muted" style="margin:8px 0 0">OT ที่หัวหน้าบันทึกให้จะ "อนุมัติ" ทันที · ระบบตรวจเวลากะของแต่ละคนให้</p></div>` : ''}
+
+    <div class="card"><h2><span class="n">${n++}</span>เวลา OT</h2>
+      <div class="grid2">
+        <div><label class="lbl">เริ่ม</label><input type="time" class="inp" value="${f.start}" onchange="setF('start',this.value)" aria-label="เวลาเริ่ม"></div>
+        <div><label class="lbl">สิ้นสุด</label><input type="time" class="inp" value="${f.end}" onchange="setF('end',this.value)" aria-label="เวลาสิ้นสุด"></div>
+      </div>
+      <label class="lbl" style="margin-top:12px">เวลาเริ่ม${hint.length ? ' (แนะนำตามกะ)' : ''}</label>
+      <div class="chips" style="margin-top:0">${startChips.map(x => `<button class="chip ${f.start === x ? 'on' : hint.includes(x) ? 'hint' : ''}" onclick="setStart('${x}')">${x}${x === hint[0] ? ' เลิกกะ' : x === hint[1] ? ' ก่อนเข้ากะ' : ''}</button>`).join('')}</div>
+      <label class="lbl" style="margin-top:12px">ระยะเวลา</label>
+      <div class="chips" style="margin-top:0">${[1, 2, 3, 4, 8].map(d => `<button class="chip ${h === d ? 'on' : ''}" onclick="setDur(${d})">${d} ชม.</button>`).join('')}</div>
+      <div class="hours ${bad ? 'err' : ''}"><b>${fmtH(h)}</b><span>ชั่วโมง${overnight && !bad ? ' · ข้ามเที่ยงคืน' : ''}${bad ? ' · ต้องมากกว่า 0 และไม่เกิน ' + c.maxHours + ' ชม.' : ''}</span></div>
+      ${conflict ? `<div class="warn-line">⚠️ ${esc(conflict)} — กรุณาเลือกเวลานอกกะ</div>` : ''}
+    </div>
+
+    <div class="card"><h2><span class="n">${n++}</span>เหตุผล / งานที่ทำ</h2>
+      <textarea class="inp" maxlength="300" placeholder="เช่น ซ่อมเครื่องบรรจุไลน์ 2" oninput="S.form.reason=this.value" aria-label="เหตุผล">${esc(f.reason)}</textarea>
+      <div class="chips">${(c.reasons || []).map(r => `<button class="chip ${f.reason === r ? 'on' : ''}" onclick="setF('reason',${jsq(r)})">${esc(r)}</button>`).join('')}</div>
+    </div>
+
+    <div class="submitbar"><button class="btn" ${bad || conflict || (team && !selIds.length) ? 'disabled' : ''} onclick="submitReq()">
+      ${team ? 'บันทึก OT ให้ ' + selIds.length + ' คน' : 'ส่งคำขอ OT'} · ${fmtH(h)} ชม.</button></div>`;
+}
+function setF(k, v) { S.form[k] = v; viewReq(); }
+function setDate(d) { S.form.date = d; if (S.form.mode !== 'team') suggestTimes(); viewReq(); }
+function setStart(t) { const d = calcHours(S.form.start, S.form.end) || 3; S.form.start = t; S.form.end = fromMin(toMin(t) + Math.round(d * 60)); viewReq(); }
+function setDur(h) { S.form.end = fromMin(toMin(S.form.start) + h * 60); viewReq(); }
+function selAll(on) { const q = S.form.q.trim().toLowerCase(); S.team.filter(m => !q || (m.name + m.empId + m.dept).toLowerCase().includes(q)).forEach(m => S.form.sel[m.empId] = on); viewReq(); }
+let teamShiftLoading = '';
+async function loadTeamShift() {
+  const d = S.form.date;
+  if (teamShiftLoading === d) return;
+  teamShiftLoading = d;
+  const j = await call('shiftOn', { date: d }, { quiet: true, allowFail: true });
+  teamShiftLoading = '';
+  if (j.ok) { S.form.teamShift = { date: j.date, map: j.map }; if (S.tab === 'req' && S.form.mode === 'team' && S.form.date === j.date) viewReq(); }
+}
+async function submitReq() {
+  const f = S.form, team = isAppr() && f.mode === 'team';
+  const j = await call('submit', { date: f.date, start: f.start, end: f.end, reason: f.reason.trim(), empIds: team ? Object.keys(f.sel).filter(k => f.sel[k]) : [], notify: f.notify }, { allowFail: true });
+  if (!j.results) { if (j.error) toast(j.error); return; }
+  const okN = j.results.filter(r => r.ok).length;
+  sheet(`<h3>${okN === j.results.length ? '✅ บันทึกเรียบร้อย' : okN ? '⚠️ บันทึกได้บางรายการ' : '❌ บันทึกไม่สำเร็จ'}</h3>
+    ${j.results.map(r => `<div class="res"><div class="ic">${r.ok ? '✅' : '❌'}</div><div><b>${esc(r.name)}</b> ${r.req ? `<span class="pill ${esc(r.req.status)}">${esc(r.req.status)}</span>` : ''}
+      ${r.req ? `<small>${esc(r.req.id)} · ${thDate(r.req.date)} ${esc(r.req.start)}–${esc(r.req.end)} (${fmtH(r.req.hours)} ชม.)${r.req.dayType === 'วันหยุด' ? ' · OT วันหยุด' : ''}</small>` : ''}
+      ${r.error ? `<small style="color:var(--bad)">${esc(r.error)}</small>` : ''}${r.warning ? `<small style="color:#8A5A12">⚠️ ${esc(r.warning)}</small>` : ''}${r.notice ? `<small>${esc(r.notice)}</small>` : ''}</div></div>`).join('')}
+    <div class="btns"><button class="btn sec" onclick="closeSheet()">ปิด</button><button class="btn" onclick="go('my')">ดูประวัติ</button></div>`);
+  if (okN) { f.reason = ''; f.sel = {}; S.my.items = null; S.data.dash = null; S.data.search = null; viewReq(); if (isAppr()) refreshPending(true); }
+}
+
+/* ==================================================================
+ *  ประวัติ
+ * ================================================================== */
+async function viewMy() {
+  const v = $('#view');
+  if (!S.my.items) { v.innerHTML = spin; const j = await call('myList', {}, { quiet: true }); S.my.items = j.items || []; if (S.tab !== 'my') return; }
+  const m = S.my.month, inM = S.my.items.filter(r => r.date.startsWith(m));
+  const sum = st => inM.filter(r => r.status === st).reduce((a, r) => a + r.hours, 0);
+  const list = inM.filter(r => S.my.filter === 'all' || r.status === S.my.filter);
+  v.innerHTML = `
+    <div class="monthnav" style="margin-top:14px"><button onclick="S.my.month=addMonth(S.my.month,-1);viewMy()" aria-label="เดือนก่อน">‹</button><b>${thMonth(m)}</b><button onclick="S.my.month=addMonth(S.my.month,1);viewMy()" aria-label="เดือนถัดไป">›</button></div>
+    <div class="stats">
+      <div class="stat"><small><i class="dot" style="background:var(--ok)"></i>อนุมัติแล้ว</small><b>${fmtH(sum('อนุมัติ'))}<em>ชม.</em></b></div>
+      <div class="stat"><small><i class="dot" style="background:var(--warn)"></i>รออนุมัติ</small><b>${fmtH(sum('รออนุมัติ'))}<em>ชม.</em></b></div>
+    </div>
+    ${S.me.approvers && S.me.approvers.length ? `<div class="muted" style="margin:-4px 2px 10px">ผู้อนุมัติของคุณ: ${S.me.approvers.map(esc).join(', ')}</div>` : ''}
+    <div class="filters">${[['all', 'ทั้งหมด'], ['รออนุมัติ'], ['อนุมัติ'], ['ไม่อนุมัติ'], ['ยกเลิก']].map(([k, l]) => `<button class="chip ${S.my.filter === k ? 'on' : ''}" onclick="S.my.filter=${jsq(k)};viewMy()">${l || k}</button>`).join('')}</div>
+    ${list.length ? list.map(r => reqCard(r, 'my')).join('') : `<div class="empty"><span class="ic">🗓️</span>ไม่มีรายการในเดือนนี้<div style="margin-top:12px"><button class="btn sm" onclick="go('req')">ขอ OT</button></div></div>`}`;
+}
+function reqCard(r, mode) {
+  const [, mm, dd] = r.date.split('-').map(Number);
+  const sel = mode === 'pend' && S.pend.sel[r.id], hol = r.dayType === 'วันหยุด';
+  return `<div class="req ${sel ? 'sel' : ''}" ${mode === 'pend' ? `onclick="togglePend(${jsq(r.id)},event)"` : ''}>
+    ${mode === 'pend' ? `<input type="checkbox" ${sel ? 'checked' : ''} style="margin-top:14px" tabindex="-1" aria-label="เลือก">` : ''}
+    <div class="date ${hol ? 'hol' : ''}"><small>${TH_D[dow(r.date)]}</small><b>${dd}</b><small>${TH_M[mm - 1]}</small></div>
+    <div class="body">
+      <div class="top"><span class="time">${esc(r.start)}–${esc(r.end)} · ${fmtH(r.hours)} ชม.</span><span class="pill ${esc(r.status)}">${esc(r.status)}</span></div>
+      ${mode !== 'my' ? `<div style="font-weight:600">${esc(r.name)} <span class="muted">${esc(r.empId)} · ${esc(r.dept)}</span></div>` : ''}
+      <div class="reason">${esc(r.reason)}</div>
+      <div class="foot"><span>${esc(r.id)}</span>${r.shift ? `<span>· กะ ${esc(r.shift)}</span>` : ''}${hol ? '<span class="pill hol">OT วันหยุด</span>' : ''}
+        ${r.by && r.status !== 'รออนุมัติ' ? `<span>· ${r.status === 'ยกเลิก' ? 'ยกเลิกโดย' : 'โดย'} ${esc(r.by)}</span>` : ''}${r.note ? `<span>· ${esc(r.note)}</span>` : ''}</div>
+      ${mode === 'my' && r.status === 'รออนุมัติ' ? `<div class="actions"><button class="btn sm ghost" onclick="askWithdraw(${jsq(r.id)})">ยกเลิกคำขอ</button></div>` : ''}
+      ${mode === 'pend' ? `<div class="actions"><button class="btn sm sec" onclick="event.stopPropagation();askReject([${jsq(r.id)}])">ไม่อนุมัติ</button><button class="btn sm" onclick="event.stopPropagation();doDecide([${jsq(r.id)}],true)">อนุมัติ</button></div>` : ''}
+    </div></div>`;
+}
+function askWithdraw(id) {
+  sheet(`<h3>ยกเลิกคำขอ ${esc(id)}?</h3><p style="color:var(--ink2);margin:0">สถานะจะเปลี่ยนเป็น "ยกเลิก" และผู้อนุมัติจะอนุมัติไม่ได้อีก</p>
+    <div class="btns"><button class="btn sec" onclick="closeSheet()">ไม่ใช่</button><button class="btn danger" onclick="doWithdraw(${jsq(id)})">ยกเลิกคำขอ</button></div>`);
+}
+async function doWithdraw(id) {
+  closeSheet();
+  const j = await call('withdraw', { id });
+  if (j.ok) { toast('ยกเลิกคำขอแล้ว'); S.my.items = null; S.data.dash = null; viewMy(); if (isAppr()) refreshPending(true); }
+}
+
+/* ==================================================================
+ *  ตารางกะ
+ * ================================================================== */
+async function viewRos() {
+  const v = $('#view'), R = S.ros;
+  if (!R.data || R.data.key !== R.start + R.scope + R.dept) {
+    v.innerHTML = spin;
+    const j = await call('roster', { start: R.start, scope: R.scope, dept: R.dept }, { quiet: true });
+    if (!j.ok) { v.innerHTML = '<div class="empty">' + esc(j.error || 'โหลดไม่ได้') + '</div>'; return; }
+    R.data = Object.assign(j, { key: R.start + R.scope + R.dept });
+    if (S.tab !== 'ros') return;
+  }
+  const d = R.data, t = today();
+  const used = {}; d.rows.forEach(r => r.cells.forEach(c => { used[c.code] = c; }));
+  const legend = Object.values(used).sort((a, b) => a.off - b.off).map(s => `<span>${codeChip(s)} ${s.off ? 'วันหยุด' : esc(s.name) + ' ' + esc(s.start) + '–' + esc(s.end)}</span>`).join('');
+  const weekLabel = thShort(d.days[0]) + ' – ' + thShort(d.days[6]) + ' ' + (Number(d.days[6].slice(0, 4)) + 543);
+  const self = R.scope === 'me' && d.rows[0];
+  v.innerHTML = `
+    ${isAppr() ? `<div class="card" style="padding:10px;margin-top:14px"><div class="seg">
+      <button class="${R.scope === 'me' ? 'on' : ''}" onclick="S.ros.scope='me';viewRos()">ของฉัน</button>
+      <button class="${R.scope === 'team' ? 'on' : ''}" onclick="S.ros.scope='team';viewRos()">${isAdmin() ? 'ทุกคน' : 'ทีมของฉัน'}</button></div>
+      ${R.scope === 'team' && isAdmin() ? `<select class="inp" style="margin-top:10px" onchange="S.ros.dept=this.value;viewRos()" aria-label="แผนก"><option value="">ทุกแผนก</option>${S.depts.map(x => `<option value="${esc(x.id)}" ${R.dept === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}</div>` : ''}
+    <div class="monthnav" style="${isAppr() ? '' : 'margin-top:14px'}"><button onclick="S.ros.start=addDays(S.ros.start,-7);viewRos()" aria-label="สัปดาห์ก่อน">‹</button>
+      <b>${weekLabel}${d.days.includes(t) ? '' : `<br><small style="font-weight:500;color:var(--accent);cursor:pointer" onclick="S.ros.start=monday(today());viewRos()">กลับสัปดาห์นี้</small>`}</b>
+      <button onclick="S.ros.start=addDays(S.ros.start,7);viewRos()" aria-label="สัปดาห์ถัดไป">›</button></div>
+    ${self ? `<div class="card daylist">${d.days.map((day, i) => { const s = self.cells[i]; return `<div class="d ${day === t ? 'today' : ''}">
+        <div class="w">${TH_D[dow(day)]} ${thShort(day)}${day === t ? '<br><small>วันนี้</small>' : ''}</div>${codeChip(s)}<div>${shiftText(s)}</div></div>`; }).join('')}</div>`
+    : `<div class="card" style="padding:10px 8px">${d.rows.length ? `<table class="rgrid"><thead><tr><th>พนักงาน</th>${d.days.map(day => `<th class="${day === t ? 'today' : ''}">${TH_D[dow(day)]}<br>${Number(day.slice(8))}</th>`).join('')}</tr></thead>
+        <tbody>${d.rows.map(r => `<tr><td>${esc(r.name)}<small>${esc(r.dept)}</small></td>${r.cells.map(s => `<td>${codeChip(s)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<div class="empty">ไม่มีพนักงานในขอบเขตนี้</div>'}</div>`}
+    <div class="card"><h2>ความหมายรหัสกะ</h2><div class="legend" style="margin:0;flex-direction:column;gap:8px">${legend}</div>
+      <p class="muted" style="margin:10px 0 0">ตารางกะแก้ไขโดย Admin/HR ในแท็บ ShiftRoster ของ Google Sheet</p></div>`;
+}
+
+/* ==================================================================
+ *  อนุมัติ
+ * ================================================================== */
+async function refreshPending() {
+  const j = await call('pending', {}, { quiet: true, allowFail: true });
+  S.pend.items = j.items || [];
+  Object.keys(S.pend.sel).forEach(id => { if (!S.pend.items.find(r => r.id === id)) delete S.pend.sel[id]; });
+  if (S.tab === 'pend') viewPend(); else if ($('nav.tabs')) render();
+}
+function viewPend() {
+  const v = $('#view');
+  if (!S.pend.items) { v.innerHTML = spin; refreshPending(); return; }
+  const items = S.pend.items, sel = Object.keys(S.pend.sel).filter(k => S.pend.sel[k]);
+  const allOn = items.length && sel.length === items.length;
+  const hrs = items.filter(r => S.pend.sel[r.id]).reduce((a, r) => a + r.hours, 0);
+  v.innerHTML = `
+    <div class="card" style="margin-top:14px;display:flex;align-items:center;gap:10px;padding:12px 14px">
+      <div style="flex:1"><b>${items.length}</b> รายการรออนุมัติ<div class="muted">แตะการ์ดเพื่อเลือกหลายรายการ</div></div>
+      ${items.length ? `<button class="btn sm sec" onclick="pendAll(${!allOn})">${allOn ? 'ล้าง' : 'เลือกทั้งหมด'}</button>` : ''}
+      <button class="btn sm sec" onclick="refreshPending()" aria-label="รีเฟรช">↻</button></div>
+    ${items.length ? items.map(r => reqCard(r, 'pend')).join('') : '<div class="empty"><span class="ic">🎉</span>ไม่มีคำขอค้างอนุมัติ</div>'}
+    ${sel.length ? `<div style="height:70px"></div><div class="actionbar">
+      <button class="btn sec" onclick="askReject(${jsq(sel)})">ไม่อนุมัติ (${sel.length})</button>
+      <button class="btn" onclick="doDecide(${jsq(sel)},true)">อนุมัติ ${sel.length} รายการ · ${fmtH(hrs)} ชม.</button></div>` : ''}`;
+}
+function togglePend(id, e) { if (e && e.target.closest('button')) return; S.pend.sel[id] = !S.pend.sel[id]; viewPend(); }
+function pendAll(on) { S.pend.items.forEach(r => S.pend.sel[r.id] = on); viewPend(); }
+function askReject(ids) {
+  sheet(`<h3>ไม่อนุมัติ ${ids.length} รายการ</h3><label class="lbl" for="rjNote">เหตุผล (ไม่บังคับ) — พนักงานจะเห็นข้อความนี้</label>
+    <textarea id="rjNote" class="inp" maxlength="300" placeholder="เช่น ยอดผลิตไม่ถึงเป้า ไม่ต้องทำ OT"></textarea>
+    <div class="btns"><button class="btn sec" onclick="closeSheet()">ยกเลิก</button><button class="btn danger" onclick="doDecide(${jsq(ids)},false,$('#rjNote').value)">ยืนยันไม่อนุมัติ</button></div>`);
+}
+async function doDecide(ids, approve, note) {
+  closeSheet();
+  const j = await call('decide', { ids, approve, note: note || '' }, { allowFail: true });
+  const res = j.results || [], okN = res.filter(r => r.ok).length, fail = res.filter(r => !r.ok);
+  if (okN) toast((approve ? 'อนุมัติ ' : 'ไม่อนุมัติ ') + okN + ' รายการแล้ว');
+  if (fail.length) sheet(`<h3>มี ${fail.length} รายการที่ทำไม่ได้</h3>${fail.map(f => `<div class="res"><div class="ic">❌</div><div><b>${esc(f.id)}</b><small>${esc(f.error)}</small></div></div>`).join('')}<div class="btns"><button class="btn sec" onclick="closeSheet()">ปิด</button></div>`);
+  else if (!j.ok && j.error) toast(j.error);
+  ids.forEach(id => delete S.pend.sel[id]);
+  S.data.dash = null; S.data.search = null; S.my.items = null;
+  refreshPending();
+}
+
+/* ==================================================================
+ *  ข้อมูล / สรุป  (หัวหน้า = ทีม, Admin = ทุกคน)
+ * ================================================================== */
+function viewData() {
+  const D = S.data;
+  const views = [['dash', 'ภาพรวม'], ['search', 'ค้นหาคำขอ']];
+  if (isAdmin()) views.push(['people', 'พนักงาน']);
+  $('#view').innerHTML = `<div class="card" style="padding:10px;margin-top:14px"><div class="seg">${views.map(([k, l]) => `<button class="${D.view === k ? 'on' : ''}" onclick="S.data.view='${k}';viewData()">${l}</button>`).join('')}</div>
+    ${D.view !== 'people' ? `<div class="grid2" style="margin-top:10px">
+      <div class="monthnav" style="margin:0;box-shadow:none;border:1.5px solid var(--line);padding:2px"><button onclick="S.data.month=addMonth(S.data.month,-1);dataReload()" aria-label="เดือนก่อน">‹</button><b style="font-size:14.5px">${thMonth(D.month)}</b><button onclick="S.data.month=addMonth(S.data.month,1);dataReload()" aria-label="เดือนถัดไป">›</button></div>
+      ${isAdmin() ? `<select class="inp" onchange="S.data.dept=this.value;dataReload()" aria-label="แผนก"><option value="">ทุกแผนก</option>${S.depts.map(x => `<option value="${esc(x.id)}" ${D.dept === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : '<div class="muted" style="align-self:center">เฉพาะทีมของคุณ</div>'}
+    </div>` : ''}</div><div id="dv"></div>`;
+  ({ dash: viewDash, search: viewSearch, people: viewPeople })[D.view]();
+}
+function dataReload() { S.data.dash = null; S.data.search = null; viewData(); }
+
+async function viewDash() {
+  const v = $('#dv'), D = S.data;
+  if (!D.dash) { v.innerHTML = spin; const j = await call('dashboard', { month: D.month, dept: D.dept }, { quiet: true }); if (!j.ok) { v.innerHTML = '<div class="empty">' + esc(j.error) + '</div>'; return; } D.dash = j; D.day = null; if (S.tab !== 'data' || D.view !== 'dash') return; }
+  const d = D.dash, t = d.totals;
+  const maxDept = Math.max(1, ...d.byDept.map(x => x.approved + x.pending)), maxEmp = Math.max(1, ...d.byEmp.map(x => x.approved + x.pending));
+  const [yy, mm] = d.month.split('-').map(Number), nDays = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+  const dayMap = {}; d.byDay.forEach(x => dayMap[x.date] = x.hours);
+  const days = Array.from({ length: nDays }, (_, i) => { const iso = d.month + '-' + String(i + 1).padStart(2, '0'); return { iso, h: dayMap[iso] || 0 }; });
+  const maxDay = Math.max(1, ...days.map(x => x.h));
+  const bar = (a, p, max) => `<div class="track">${a ? `<i style="width:${a / max * 100}%;background:var(--ok)"></i>` : ''}${p ? `<i style="width:${p / max * 100}%;background:var(--warn)"></i>` : ''}</div>`;
+  const legend = `<div class="legend"><span><i class="dot" style="background:var(--ok)"></i>อนุมัติ</span><span><i class="dot" style="background:var(--warn)"></i>รออนุมัติ</span></div>`;
+  v.innerHTML = `
+    <div class="stats">
+      <div class="stat"><small>อนุมัติแล้ว</small><b>${fmtH(t.approved)}<em>ชม.</em></b></div>
+      <div class="stat"><small>รออนุมัติ</small><b>${fmtH(t.pending)}<em>ชม.</em></b></div>
+      <div class="stat"><small>OT วันหยุด</small><b>${fmtH(t.holiday)}<em>ชม.</em></b></div>
+      <div class="stat"><small>คำขอ / คน</small><b>${t.count}<em>รายการ · ${t.people} คน</em></b></div>
+    </div>
+    ${d.overCap.length ? `<div class="alert"><b>⚠️ OT เกิน ${d.weeklyCap} ชม./สัปดาห์ ${d.overCap.length} กรณี</b>${d.overCap.slice(0, 8).map(o => `${esc(o.name)} — สัปดาห์เริ่ม ${thDate(o.week)}: ${fmtH(o.hours)} ชม.`).join('<br>')}</div>` : ''}
+    <div class="card"><h2>ชั่วโมง OT รายวัน</h2>
+      <div class="cols" role="img" aria-label="กราฟชั่วโมง OT รายวัน">${days.map(x => `<div class="c ${x.h ? '' : 'zero'} ${D.day === x.iso ? 'on' : ''}" title="${thDate(x.iso)}: ${fmtH(x.h)} ชม." onclick="S.data.day='${x.iso}';viewDash()"><i style="height:${x.h / maxDay * 100}%"></i></div>`).join('')}</div>
+      <div class="axis"><span>1</span><span>${Math.ceil(nDays / 2)}</span><span>${nDays}</span></div>
+      <div class="readout">${D.day ? `<b>${thDate(D.day)}</b> · ${fmtH(dayMap[D.day] || 0)} ชม.` : 'แตะแท่งกราฟเพื่อดูยอดของวัน'}</div></div>
+    <div class="card"><h2>แยกตามแผนก</h2>${legend}${d.byDept.length ? d.byDept.map(x => `<div class="hbar"><div class="lab"><span>${esc(x.dept)}</span><b>${fmtH(x.approved + x.pending)} ชม.</b></div>${bar(x.approved, x.pending, maxDept)}</div>`).join('') : '<div class="empty" style="padding:14px">ยังไม่มีข้อมูล</div>'}</div>
+    <div class="card"><h2>รายบุคคล</h2>${legend}
+      ${d.byEmp.length ? d.byEmp.slice(0, 15).map(x => `<div class="hbar"><div class="lab"><span>${esc(x.name)}${x.maxWeek > d.weeklyCap ? `<span class="badge-over">เกิน ${d.weeklyCap} ชม./สัปดาห์</span>` : ''}</span><b>${fmtH(x.approved + x.pending)} ชม.</b></div>${bar(x.approved, x.pending, maxEmp)}</div>`).join('') : '<div class="empty" style="padding:14px">ยังไม่มีข้อมูล</div>'}
+      ${d.byEmp.length ? `<details><summary>ดูเป็นตาราง (${d.byEmp.length} คน)</summary><div class="scroll"><table class="tv"><tr><th>พนักงาน</th><th class="n">อนุมัติ</th><th class="n">รอ</th><th class="n">สูงสุด/สัปดาห์</th></tr>
+        ${d.byEmp.map(x => `<tr><td>${esc(x.name)}<br><small class="muted">${esc(x.dept)}</small></td><td class="n">${fmtH(x.approved)}</td><td class="n">${fmtH(x.pending)}</td><td class="n">${fmtH(x.maxWeek)}</td></tr>`).join('')}</table></div></details>` : ''}</div>`;
+}
+
+async function viewSearch() {
+  const v = $('#dv'), D = S.data;
+  if (!D.search) { v.innerHTML = spin; const j = await call('search', { month: D.month, dept: D.dept, status: D.sstatus, q: D.sq }, { quiet: true }); if (!j.ok) { v.innerHTML = '<div class="empty">' + esc(j.error) + '</div>'; return; } D.search = j; if (S.tab !== 'data' || D.view !== 'search') return; }
+  const s = D.search;
+  v.innerHTML = `<div class="card" style="padding:12px">
+      <form onsubmit="event.preventDefault();S.data.sq=$('#sq').value;S.data.search=null;viewSearch()" style="display:flex;gap:8px">
+        <input id="sq" class="inp" placeholder="ค้นหา เลขที่ / รหัส / ชื่อ / เหตุผล" value="${esc(D.sq)}"><button class="btn sm">ค้นหา</button></form>
+      <div class="filters" style="margin:10px 0 0">${[['', 'ทุกสถานะ'], ['รออนุมัติ'], ['อนุมัติ'], ['ไม่อนุมัติ'], ['ยกเลิก']].map(([k, l]) => `<button class="chip ${D.sstatus === k ? 'on' : ''}" onclick="S.data.sstatus=${jsq(k)};S.data.search=null;viewSearch()">${l || k}</button>`).join('')}</div></div>
+    <div class="stats"><div class="stat"><small>พบ</small><b>${s.total}<em>รายการ</em></b></div><div class="stat"><small>อนุมัติ / รอ</small><b>${fmtH(s.approvedHours)}<em>/ ${fmtH(s.pendingHours)} ชม.</em></b></div></div>
+    ${s.items.length ? s.items.map(r => reqCard(r, 'view')).join('') + (s.total > s.items.length ? `<div class="muted" style="text-align:center">แสดง ${s.items.length} จาก ${s.total} รายการ — ดูทั้งหมดได้ในแท็บ OT_Requests ของ Google Sheet</div>` : '') : '<div class="empty"><span class="ic">🔎</span>ไม่พบรายการ</div>'}`;
+}
+
+async function viewPeople() {
+  const v = $('#dv'), D = S.data;
+  if (!D.people) { v.innerHTML = spin; const j = await call('people', {}, { quiet: true }); if (!j.ok) { v.innerHTML = '<div class="empty">' + esc(j.error) + '</div>'; return; } D.people = j; if (S.tab !== 'data' || D.view !== 'people') return; }
+  const p = D.people, q = D.pq.trim().toLowerCase();
+  const act = p.items.filter(x => x.active), reg = act.filter(x => x.registered).length;
+  const list = p.items.filter(x => !q || (x.empId + x.name + x.dept + x.position).toLowerCase().includes(q));
+  v.innerHTML = `<div class="stats"><div class="stat"><small>พนักงานทำงานอยู่</small><b>${act.length}<em>คน</em></b></div><div class="stat"><small>ลงทะเบียน LINE แล้ว</small><b>${reg}<em>/ ${act.length}</em></b></div></div>
+    ${p.issues.length ? `<div class="alert"><b>ต้องแก้ในฐานข้อมูล</b>${p.issues.map(esc).join('<br>')}</div>` : ''}
+    <div class="card" style="padding:12px"><input id="pq" class="inp" placeholder="ค้นหาพนักงาน" value="${esc(D.pq)}" oninput="S.data.pq=this.value;viewPeople();const i=$('#pq');i.focus();i.setSelectionRange(i.value.length,i.value.length)"></div>
+    <div class="card" style="padding:6px 12px"><div class="scroll"><table class="tv"><tr><th>พนักงาน</th><th>ผู้อนุมัติ</th><th class="n">LINE</th></tr>
+      ${list.map(x => `<tr style="${x.active ? '' : 'opacity:.5'}"><td><b>${esc(x.name)}</b><br><small class="muted">${esc(x.empId)} · ${esc(x.dept)} · กะ ${esc(x.shift || '-')} · ${esc(x.role)}${x.active ? '' : ' · ลาออก'}</small></td>
+        <td><small>${x.approvers.map(esc).join('<br>') || '<span style="color:var(--bad)">ไม่มี</span>'}</small></td><td class="n">${x.registered ? '✅' : '<span class="muted">ยัง</span>'}</td></tr>`).join('')}</table></div></div>
+    <p class="muted" style="text-align:center">แก้ไขพนักงาน/ผู้อนุมัติได้ที่แท็บ Employees และ Departments ของ Google Sheet</p>`;
+}
+
+/* ==================================================================
+ *  DEMO MODE — ข้อมูลจำลองในเบราว์เซอร์ ใช้ทดลองหน้าตาแอปเท่านั้น
+ * ================================================================== */
+let DEMO_USER = 'S001';
+const DEMO_DB = (() => {
+  const shifts = [{ code: 'D', name: 'กะปกติ', start: '08:00', end: '17:00', off: false }, { code: 'A', name: 'กะเช้า', start: '06:00', end: '14:00', off: false },
+    { code: 'B', name: 'กะบ่าย', start: '14:00', end: '22:00', off: false }, { code: 'C', name: 'กะดึก', start: '22:00', end: '06:00', off: false },
+    { code: 'N', name: 'กะกลางคืน', start: '20:00', end: '05:00', off: false }, { code: 'OFF', name: 'วันหยุด', start: '', end: '', off: true }];
+  const depts = [{ id: 'PRD', name: 'ฝ่ายผลิต', p: 'S001', b: 'M001' }, { id: 'PCK', name: 'ฝ่ายบรรจุ', p: 'S002', b: 'M001' }, { id: 'MT', name: 'ฝ่ายซ่อมบำรุง', p: 'S003', b: 'M001' },
+    { id: 'MGT', name: 'ฝ่ายบริหาร', p: 'A001', b: '' }, { id: 'HR', name: 'ฝ่ายบุคคล', p: 'M001', b: '' }];
+  const E = (empId, name, position, dept, shift, off, role) => ({ empId, name, position, deptId: dept, dept: depts.find(d => d.id === dept).name, shift, off, role: role || 'พนักงาน' });
+  const emps = [E('M001', 'ประเสริฐ วงศ์ใหญ่', 'ผู้จัดการโรงงาน', 'MGT', 'D', [6, 0], 'หัวหน้า'), E('A001', 'สุดารัตน์ ใจงาม', 'เจ้าหน้าที่ HR', 'HR', 'D', [6, 0], 'admin'),
+    E('S001', 'วิชัย ศรีสุข', 'หัวหน้าฝ่ายผลิต', 'PRD', 'D', [0], 'หัวหน้า'), E('S002', 'นงลักษณ์ ทองดี', 'หัวหน้าฝ่ายบรรจุ', 'PCK', 'D', [0], 'หัวหน้า'),
+    E('S003', 'ธนพล มีชัย', 'หัวหน้าช่าง', 'MT', 'D', [0], 'หัวหน้า'), E('E001', 'สมชาย ใจดี', 'พนักงานผลิต', 'PRD', 'A', [0]), E('E002', 'มานี รักงาน', 'พนักงานผลิต', 'PRD', 'B', [0]),
+    E('E003', 'ปิติ มั่นคง', 'พนักงานผลิต', 'PRD', 'C', [6]), E('E004', 'ชูใจ แสนดี', 'พนักงานบรรจุ', 'PCK', 'D', [0]), E('E005', 'วีระ เก่งกาจ', 'พนักงานบรรจุ', 'PCK', 'D', [0]),
+    E('E006', 'ประยุทธ ขยัน', 'ช่างซ่อมบำรุง', 'MT', 'D', [0]), E('E007', 'กมล สายทอง', 'ช่างไฟฟ้า', 'MT', 'N', [6, 0])];
+  emps.forEach(e => { const d = depts.find(x => x.id === e.deptId); e.approvers = [d.p, d.b].filter(x => x && x !== e.empId); });
+  const roster = {}, t = bkkToday(), mon = monday(t);
+  roster['E001|' + addDays(mon, 7)] = 'B'; roster['E002|' + addDays(mon, 7)] = 'A'; roster['E004|' + addDays(mon, 5)] = 'OFF'; roster['E006|' + addDays(mon, 6)] = 'D';
+  const shiftOf = (e, d) => shifts.find(s => s.code === (roster[e.empId + '|' + d] || (e.off.includes(dow(d)) ? 'OFF' : e.shift)));
+  const reasons = ['งานเร่งด่วนตามแผนผลิต', 'ซ่อมเครื่องจักร', 'ทดแทนพนักงานลา', 'ล้างทำความสะอาดไลน์', 'ตรวจนับสต็อก'];
+  const reqs = []; let seq = 1;
+  for (let i = 27; i >= 0; i--) {
+    const date = addDays(t, -i);
+    emps.slice(5).forEach((e, k) => {
+      if ((i * 7 + k * 3) % 5 > 1) return;
+      const s = shiftOf(e, date), h = [2, 3, 4, 3][(i + k) % 4];
+      const start = s.off ? '08:00' : s.end, status = i <= 1 ? 'รออนุมัติ' : (i * k) % 11 === 3 ? 'ไม่อนุมัติ' : 'อนุมัติ';
+      reqs.push({ id: 'OT' + date.slice(2, 4) + date.slice(5, 7) + '-' + String(seq++).padStart(5, '0'), empId: e.empId, name: e.name, dept: e.dept, date, start, end: fromMin(toMin(start) + h * 60), hours: h,
+        shift: s.off ? 'วันหยุด' : s.name + ' ' + s.start + '-' + s.end, dayType: s.off ? 'วันหยุด' : 'วันทำงาน', reason: reasons[(i + k) % 5], status,
+        by: status === 'รออนุมัติ' ? '' : depts.find(d => d.id === e.deptId).p === 'S001' ? 'วิชัย ศรีสุข' : 'หัวหน้าแผนก', note: status === 'ไม่อนุมัติ' ? 'ยอดผลิตไม่ถึงเป้า' : '' });
+    });
+  }
+  return { shifts, depts, emps, roster, shiftOf, reasons, reqs, seq };
+})();
+function demoSwitch(u) {
+  DEMO_USER = u; S.me = null; S.tab = 'req'; S.my.items = null; S.pend = { items: null, sel: {} }; S.ros.data = null; S.ros.scope = 'me';
+  Object.assign(S.data, { view: 'dash', dash: null, search: null, people: null, dept: '' }); Object.assign(S.form, { sel: {}, mode: 'self', start: '', teamShift: null });
+  loadMe();
+}
+async function demoApi(a, d) {
+  await new Promise(r => setTimeout(r, 200));
+  const db = DEMO_DB, CAP = 36, t = bkkToday();
+  if (DEMO_USER === 'NEW' && a !== 'register') return { ok: false, code: 'NOT_REGISTERED' };
+  if (a === 'register') { const e = db.emps.find(x => x.empId === String(d.empId).toUpperCase()); if (!e) return { ok: false, error: 'ไม่พบรหัสพนักงาน ' + d.empId }; DEMO_USER = e.empId; return { ok: true }; }
+  const me = db.emps.find(e => e.empId === DEMO_USER), admin = me.role === 'admin';
+  const appr = admin || me.role === 'หัวหน้า' || db.emps.some(e => e.approvers.includes(me.empId));
+  const team = admin ? db.emps : db.emps.filter(e => e.approvers.includes(me.empId));
+  const scope = new Set(team.map(e => e.empId).concat(me.empId));
+  const live = r => r.status === 'อนุมัติ' || r.status === 'รออนุมัติ';
+  const name = id => (db.emps.find(e => e.empId === id) || {}).name || id;
+  const wk = d => monday(d);
+  switch (a) {
+    case 'me': { const my = {}; for (let i = -31; i <= 31; i++) { const x = addDays(t, i); my[x] = db.shiftOf(me, x); }
+      return { ok: true, me: { empId: me.empId, name: me.name, position: me.position, dept: me.dept, isApprover: appr && !admin || me.role === 'หัวหน้า', isAdmin: admin, approvers: me.approvers.map(name) },
+        team: appr ? team.filter(e => e.empId !== me.empId) : [], myShifts: my, shifts: db.shifts, depts: db.depts.map(x => ({ id: x.id, name: x.name })),
+        config: { company: 'บริษัท ตัวอย่าง จำกัด', maxHours: 16, backDays: 31, aheadDays: 31, weeklyCap: CAP, reasons: db.reasons, blockOverlap: true, today: t } }; }
+    case 'shiftOn': { const map = {}; team.concat(me).forEach(e => map[e.empId] = db.shiftOf(e, d.date)); return { ok: true, date: d.date, map }; }
+    case 'roster': { const days = Array.from({ length: 7 }, (_, i) => addDays(d.start, i));
+      let ppl = d.scope === 'team' && appr ? (admin ? team : team.concat(me)) : [me]; if (d.dept) ppl = ppl.filter(e => e.deptId === d.dept);
+      return { ok: true, days, rows: ppl.slice().sort((x, y) => (x.dept + x.empId).localeCompare(y.dept + y.empId)).map(e => ({ empId: e.empId, name: e.name, dept: e.dept, cells: days.map(x => db.shiftOf(e, x)) })) }; }
+    case 'submit': { const ids = d.empIds && d.empIds.length ? d.empIds : [me.empId], h = calcHours(d.start, d.end);
+      return { ok: true, results: ids.map(id => { const e = db.emps.find(x => x.empId === id), s = db.shiftOf(e, d.date);
+        const sm = {}; [-1, 0, 1].forEach(k => { const x = addDays(d.date, k); sm[x] = db.shiftOf(e, x); });
+        const cf = clientConflict(d.date, d.start, d.end, sm); if (cf) return { ok: false, empId: id, name: e.name, error: 'ช่วง OT ' + cf };
+        const ns = toMin(d.start), clash = db.reqs.find(r => r.empId === id && r.date === d.date && live(r) && ns < toMin(r.start) + r.hours * 60 && toMin(r.start) < ns + h * 60);
+        if (clash) return { ok: false, empId: id, name: e.name, error: 'เวลาทับกับคำขอ ' + clash.id };
+        const byHead = id !== me.empId;
+        const req = { id: 'OT' + t.slice(2, 4) + t.slice(5, 7) + '-' + String(db.seq++).padStart(5, '0'), empId: id, name: e.name, dept: e.dept, date: d.date, start: d.start, end: d.end, hours: h,
+          shift: s.off ? 'วันหยุด' : s.name + ' ' + s.start + '-' + s.end, dayType: s.off ? 'วันหยุด' : 'วันทำงาน', reason: d.reason || '-', status: byHead ? 'อนุมัติ' : 'รออนุมัติ', by: byHead ? me.name : '', note: byHead ? 'หัวหน้า/Admin บันทึกให้' : '' };
+        db.reqs.push(req);
+        const w = db.reqs.filter(r => r.empId === id && live(r) && wk(r.date) === wk(d.date)).reduce((x, r) => x + r.hours, 0);
+        return { ok: true, empId: id, name: e.name, req, warning: w > CAP ? 'OT สัปดาห์นี้รวม ' + w + ' ชม. เกิน ' + CAP + ' ชม./สัปดาห์' : '', notice: byHead ? '' : 'ส่งแจ้งเตือนถึงผู้อนุมัติ (' + name(e.approvers[0]) + ') แล้ว — จำลอง' }; }) }; }
+    case 'myList': return { ok: true, items: db.reqs.filter(r => r.empId === me.empId).slice().reverse() };
+    case 'pending': return { ok: true, items: appr ? db.reqs.filter(r => r.status === 'รออนุมัติ' && r.empId !== me.empId && (admin || db.emps.find(e => e.empId === r.empId).approvers.includes(me.empId))) : [] };
+    case 'decide': return { ok: true, results: d.ids.map(id => { const r = db.reqs.find(x => x.id === id); if (!r || r.status !== 'รออนุมัติ') return { id, ok: false, error: 'ถูกดำเนินการแล้ว' }; r.status = d.approve ? 'อนุมัติ' : 'ไม่อนุมัติ'; r.by = me.name; r.note = d.note || ''; return { id, ok: true }; }) };
+    case 'withdraw': { const r = db.reqs.find(x => x.id === d.id && x.empId === me.empId); if (!r || r.status !== 'รออนุมัติ') return { ok: false, error: 'ยกเลิกไม่ได้' }; r.status = 'ยกเลิก'; r.by = me.name; r.note = 'พนักงานยกเลิกเอง'; return { ok: true }; }
+    case 'search': case 'dashboard': {
+      const dn = d.dept ? db.depts.find(x => x.id === d.dept).name : '';
+      const base = db.reqs.filter(r => scope.has(r.empId) && (!dn || r.dept === dn));
+      if (a === 'search') { const q = (d.q || '').toLowerCase();
+        const items = base.filter(r => r.date.startsWith(d.month) && (!d.status || r.status === d.status) && (!q || (r.id + r.empId + r.name + r.reason).toLowerCase().includes(q))).reverse();
+        const hs = st => items.filter(r => r.status === st).reduce((x, r) => x + r.hours, 0);
+        return { ok: true, total: items.length, approvedHours: hs('อนุมัติ'), pendingHours: hs('รออนุมัติ'), items: items.slice(0, 300) }; }
+      const all = base.filter(live), inM = all.filter(r => r.date.startsWith(d.month));
+      const dept = {}, per = {}, day = {}, wks = {}, tot = { approved: 0, pending: 0, holiday: 0, count: inM.length }; const ppl = new Set();
+      inM.forEach(r => { const k = r.status === 'อนุมัติ' ? 'approved' : 'pending'; tot[k] += r.hours; if (r.dayType === 'วันหยุด') tot.holiday += r.hours; ppl.add(r.empId);
+        (dept[r.dept] = dept[r.dept] || { dept: r.dept, approved: 0, pending: 0 })[k] += r.hours;
+        (per[r.empId] = per[r.empId] || { empId: r.empId, name: r.name, dept: r.dept, approved: 0, pending: 0, maxWeek: 0 })[k] += r.hours; day[r.date] = (day[r.date] || 0) + r.hours; });
+      all.forEach(r => { const k = r.empId + '|' + wk(r.date); wks[k] = (wks[k] || 0) + r.hours; });
+      const over = []; Object.entries(wks).forEach(([k, h]) => { const [id, w] = k.split('|'); if (!(w.startsWith(d.month) || addDays(w, 6).startsWith(d.month))) return; if (per[id]) per[id].maxWeek = Math.max(per[id].maxWeek, h); if (h > CAP) over.push({ empId: id, name: name(id), week: w, hours: h }); });
+      const ts = o => o.approved + o.pending; tot.people = ppl.size;
+      return { ok: true, month: d.month, weeklyCap: CAP, totals: tot, byDept: Object.values(dept).sort((x, y) => ts(y) - ts(x)), byEmp: Object.values(per).sort((x, y) => ts(y) - ts(x)),
+        byDay: Object.keys(day).sort().map(k => ({ date: k, hours: day[k] })), overCap: over.sort((x, y) => y.hours - x.hours) }; }
+    case 'people': if (!admin) return { ok: false, error: 'เฉพาะ Admin' };
+      return { ok: true, issues: [], items: db.emps.map((e, i) => ({ empId: e.empId, name: e.name, dept: e.dept, position: e.position, role: e.role, active: true, registered: i % 4 !== 3, shift: e.shift, approvers: e.approvers.map(name) })) };
+  }
+  return { ok: false, error: 'unknown ' + a };
+}
+
+boot();
+</script>
+</body>
+</html>
