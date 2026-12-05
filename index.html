@@ -228,7 +228,6 @@ const CONFIG = {
   LIFF_ID: '2012970333-4yDsJOmU',
   API_URL: 'https://script.google.com/macros/s/AKfycbzRgiNIqfR-MP1AyEeszzoYbo1u8bAAGojLogPy92xFr70bLC0l6FpbVeou0LfEJZurxA/exec',
 };
-
 const DEMO = !CONFIG.LIFF_ID || new URLSearchParams(location.search).has('demo');
 
 const S = {
@@ -383,11 +382,12 @@ const LS_KEY = 'otapp.me.v4.' + (CONFIG.LIFF_ID || 'demo');
 function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* เต็ม/ปิดใช้ */ } }
 function readTab() {
-  const q = new URLSearchParams(location.search);
-  let t = q.get('tab');
-  if (!t && q.get('liff.state')) { try { t = new URLSearchParams(decodeURIComponent(q.get('liff.state')).replace(/^[^?]*\?/, '')).get('tab'); } catch (e) { /* ignore */ } }
-  if (t === 'shift') { S.tab = 'ros'; S.ros.view = 'chg'; }
+  let q = new URLSearchParams(location.search);
+  if (!q.get('tab') && q.get('liff.state')) { try { q = new URLSearchParams(decodeURIComponent(q.get('liff.state')).replace(/^[^?]*\?/, '')); } catch (e) { /* ignore */ } }
+  const t = q.get('tab'), ty = q.get('type'), dt = q.get('date');
+  if (t === 'shift') { S.tab = 'ros'; S.ros.view = 'chg'; if (/^\d{4}-\d{2}-\d{2}$/.test(dt || '')) { SCV.date = dt; SCV.code = ''; SCV.peerId = ''; SCV.peers = null; } }
   else if (t && ['req', 'leave', 'my', 'ros', 'pend', 'data'].includes(t)) S.tab = t;
+  if (t === 'leave' && ty) { S.lv.f.type = String(ty).toUpperCase(); S.lv.server = null; }
 }
 const userBusy = () => !!$('#sh') || !!(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
 async function boot() {
