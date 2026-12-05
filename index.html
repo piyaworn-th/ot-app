@@ -28,7 +28,12 @@
   header{background:var(--brand);color:#fff;padding:calc(14px + var(--safe-t)) 18px 22px}
   header .co{font-size:12.5px;opacity:.7;margin-bottom:6px}
   header .row{display:flex;align-items:center;gap:12px}
-  .avatar{width:44px;height:44px;border-radius:50%;background:#2B5A4C center/cover;flex:none;display:grid;place-items:center;font-weight:600;font-size:18px}
+  .av{display:inline-grid;place-items:center;border-radius:50%;background:#D7E6DF;color:#14342B;font-weight:700;flex:none;overflow:hidden;line-height:1}
+  .av img{width:100%;height:100%;object-fit:cover;display:block}
+  .avbtn{border:0;background:none;padding:0;position:relative;cursor:pointer;flex:none;border-radius:50%}
+  .avbtn .cam{position:absolute;right:-3px;bottom:-3px;background:#fff;color:#14342B;border-radius:50%;width:20px;height:20px;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .avbtn .cam svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2}
+  .who{display:flex;align-items:center;gap:8px;font-weight:600}
   header h1{font-size:18px;margin:0;font-weight:600;line-height:1.3}
   header .sub{font-size:13px;opacity:.78}
   header .role{margin-left:auto;font-size:12px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.15);white-space:nowrap}
@@ -197,7 +202,7 @@ const CONFIG = {
 const DEMO = !CONFIG.LIFF_ID || new URLSearchParams(location.search).has('demo');
 
 const S = {
-  me: null, team: [], cfg: null, profile: null, tab: 'req', myShifts: {}, shiftList: [], depts: [],
+  me: null, team: [], cfg: null, profile: null, photos: {}, tab: 'req', myShifts: {}, shiftList: [], depts: [],
   form: { mode: 'self', date: '', start: '', end: '', reason: '', sel: {}, q: '', notify: true, teamShift: null },
   my: { month: '', filter: 'all', items: null },
   pend: { items: null, sel: {} },
@@ -243,6 +248,71 @@ function shiftColor(code, off) {
 }
 /* รหัสกะสั้น (≤3 ตัว) แสดงรหัส; รหัสยาว เช่น M-D0800 แสดงเวลาเข้างานแทน เพื่อไม่ให้ล้นช่อง */
 const shiftShort = s => s.off ? 'หยุด' : (String(s.code).length <= 3 ? s.code : (s.start || s.code));
+/* ---------- รูปพนักงาน ---------- */
+function avatar(id, name, size) {
+  size = size || 36;
+  const src = S.photos[id];
+  return `<span class="av" data-av="${esc(id)}" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px">${src ? `<img src="${esc(src)}" alt="">` : esc((name || '?').trim().charAt(0))}</span>`;
+}
+const photoPending = new Set();
+async function ensurePhotos(ids) {
+  const need = [...new Set(ids)].filter(id => id && !(id in S.photos) && !photoPending.has(id));
+  if (!need.length) return;
+  need.forEach(id => photoPending.add(id));
+  const j = await call('photos', { ids: need }, { quiet: true, allowFail: true });
+  need.forEach(id => photoPending.delete(id));
+  if (!j.ok) return;
+  Object.keys(j.map || {}).forEach(id => { S.photos[id] = j.map[id] || ''; if (S.photos[id]) paintAvatar(id); });
+}
+function paintAvatar(id) {
+  document.querySelectorAll('[data-av="' + CSS.escape(id) + '"]').forEach(el => {
+    el.innerHTML = S.photos[id] ? `<img src="${esc(S.photos[id])}" alt="">` : esc((el.textContent || '?').charAt(0));
+  });
+}
+const CAM = '<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+function openPhoto(empId, name) {
+  const mine = S.me && empId === S.me.empId;
+  if (!mine && !isAdmin()) return;
+  const has = !!S.photos[empId];
+  sheet(`<h3>รูปพนักงาน</h3>
+    <div style="display:flex;gap:14px;align-items:center;margin-bottom:6px">${avatar(empId, name, 88)}<div><b>${esc(name)}</b><div class="muted">${esc(empId)}</div></div></div>
+    <p class="muted" style="margin:8px 0 0">รูปจะถูกครอปเป็นสี่เหลี่ยมจัตุรัสและย่อขนาดก่อนบันทึก เก็บไว้ในชีตของบริษัท ไม่เปิดสาธารณะ${mine ? ' · ถ้าไม่อัปโหลด ระบบใช้รูปโปรไฟล์ LINE' : ''}</p>
+    <input type="file" id="phf" accept="image/*" style="display:none" onchange="pickPhoto(this, ${jsq(empId)}, ${jsq(name)})">
+    <div class="btns"><button class="btn" onclick="$('#phf').click()">เลือก / ถ่ายรูป</button>${has ? `<button class="btn sec" onclick="removePhoto(${jsq(empId)})">ลบรูปที่อัปโหลด</button>` : ''}</div>
+    <div class="btns" style="margin-top:8px"><button class="btn sec" onclick="closeSheet()">ปิด</button></div>`);
+}
+function resizeImage(file, size) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement('canvas');
+      c.width = c.height = size;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, size, size);
+      g.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      let q = 0.85, out = c.toDataURL('image/jpeg', q);
+      while (out.length > 45000 && q > 0.35) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
+      resolve(out);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('เปิดไฟล์รูปไม่ได้')); };
+    img.src = url;
+  });
+}
+async function pickPhoto(input, empId, name) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  if (!/^image\//.test(f.type)) return toast('กรุณาเลือกไฟล์รูปภาพ');
+  try {
+    const data = await resizeImage(f, 256);
+    const j = await call('setPhoto', { empId, data });
+    if (j.ok) { S.photos[empId] = j.src || data; closeSheet(); toast('บันทึกรูปแล้ว'); render(); }
+  } catch (e) { toast(e.message || 'อัปโหลดไม่สำเร็จ'); }
+}
+async function removePhoto(empId) {
+  const j = await call('setPhoto', { empId, data: '' });
+  if (j.ok) { S.photos[empId] = j.src || ''; closeSheet(); toast('ลบรูปแล้ว'); render(); }
+}
+
 const codeChip = s => `<span class="code" style="background:${shiftColor(s.code, s.off)}" title="${esc(s.code + ' ' + s.name)}">${esc(shiftShort(s))}</span>`;
 const shiftText = s => s.off ? 'วันหยุด' : esc(s.name) + (s.start ? ` ${esc(s.start)}–${esc(s.end)}` : '');
 
@@ -290,10 +360,12 @@ async function boot() {
   }
 }
 async function loadMe() {
-  const j = await api('me');
-  if (!j.ok && j.code === 'NOT_REGISTERED') return renderRegister();
+  const j = await api('me', { pic: (S.profile && S.profile.pictureUrl) || '' });
+  if (!j.ok && j.code === 'NOT_REGISTERED') { S.diag = { uid: j.uid, version: j.version }; return renderRegister(); }
+  S.diag = { uid: j.uid, version: j.version };
   if (!j.ok) throw new Error(j.error);
-  S.me = j.me; S.team = j.team || []; S.cfg = j.config; S.myShifts = j.myShifts || {}; S.shiftList = j.shifts || []; S.depts = j.depts || [];
+  S.me = j.me; S.photos[j.me.empId] = j.me.photo || (S.profile && S.profile.pictureUrl) || '';
+  S.team = j.team || []; S.cfg = j.config; S.myShifts = j.myShifts || {}; S.shiftList = j.shifts || []; S.depts = j.depts || [];
   const t = today();
   S.form.date = S.form.date || t;
   S.my.month = S.my.month || t.slice(0, 7);
@@ -316,13 +388,16 @@ function renderRegister() {
     <p style="margin:0 0 12px;color:var(--ink2)">กรอกรหัสพนักงานเพื่อผูกกับบัญชี LINE นี้ (ทำครั้งเดียว)</p>
     <label class="lbl" for="regId">รหัสพนักงาน</label>
     <input id="regId" class="inp" placeholder="เช่น E001" autocapitalize="characters" autocomplete="off">
-    <div style="height:12px"></div><button class="btn" onclick="doRegister()">ลงทะเบียน</button></div></main>`;
+    <div style="height:12px"></div><button class="btn" onclick="doRegister()">ลงทะเบียน</button>
+    <p id="regErr" style="color:var(--bad);font-size:14px;margin:10px 0 0"></p></div>
+    <p class="muted" style="text-align:center">รหัส LINE ของแอป: <b>${esc((S.diag && S.diag.uid) || '-')}</b> · โค้ด ${esc((S.diag && S.diag.version) || '-')}<br>เทียบกับคำสั่ง <b>ตรวจระบบ</b> ในแชต ต้องตรงกัน</p></main>`;
 }
 async function doRegister() {
   const id = $('#regId').value.trim();
   if (!id) return toast('กรุณากรอกรหัสพนักงาน');
-  const j = await call('register', { empId: id });
+  const j = await call('register', { empId: id }, { allowFail: true });
   if (j.ok) { toast('ลงทะเบียนสำเร็จ'); loadMe(); }
+  else { const e = $('#regErr'); if (e) e.textContent = j.error || 'ลงทะเบียนไม่สำเร็จ'; }
 }
 
 /* ---------- layout ---------- */
@@ -334,12 +409,11 @@ const ICONS = {
   data: '<svg viewBox="0 0 24 24"><path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/></svg>',
 };
 function header(minimal) {
-  const p = S.profile, me = S.me;
-  const pic = p && p.pictureUrl ? `style="background-image:url('${esc(p.pictureUrl)}')"` : '';
+  const me = S.me;
   const demo = DEMO ? `<div class="demo-bar">โหมดตัวอย่าง · มุมมอง
       ${[['A001', 'Admin'], ['S001', 'หัวหน้า'], ['E001', 'พนักงาน'], ['NEW', 'ยังไม่ลงทะเบียน']].map(([k, l]) => `<button class="${DEMO_USER === k ? 'on' : ''}" onclick="demoSwitch('${k}')">${l}</button>`).join('')}</div>` : '';
   return demo + `<header>${S.cfg ? `<div class="co">${esc(S.cfg.company)} · ระบบขอ OT</div>` : ''}<div class="row">
-      <div class="avatar" ${pic}>${pic || !me ? '' : esc(me.name.trim().charAt(0))}</div>
+      ${me ? `<button class="avbtn" onclick="openPhoto(${jsq(me.empId)}, ${jsq(me.name)})" aria-label="เปลี่ยนรูป">${avatar(me.empId, me.name, 46)}<span class="cam">${CAM}</span></button>` : '<span class="av" style="width:46px;height:46px">?</span>'}
       <div><h1>${me ? esc(me.name) : 'ระบบขอ OT'}</h1><div class="sub">${me ? esc(me.empId + ' · ' + (me.position ? me.position + ' · ' : '') + me.dept) : 'กรุณาลงทะเบียน'}</div></div>
       ${me && !minimal ? `<span class="role">${me.isAdmin ? 'Admin' : me.isApprover ? 'หัวหน้า' : 'พนักงาน'}</span>` : ''}
     </div></header>`;
@@ -369,6 +443,7 @@ function viewReq() {
   const list = S.team.filter(m => !q || (m.name + m.empId + m.dept).toLowerCase().includes(q));
   const ts = f.teamShift && f.teamShift.date === f.date ? f.teamShift.map : null;
   if (team && !ts) loadTeamShift();
+  if (team) setTimeout(teamPhotos, 0);
   const hint = myShift && !myShift.off && myShift.end ? [myShift.end, myShift.start ? fromMin(toMin(myShift.start) - 120) : null].filter(Boolean) : [];
   const startChips = [...new Set(hint.concat(myShift && myShift.off ? ['08:00', '09:00', '13:00'] : ['17:00', '18:00']))].slice(0, 5);
   let n = 1;
@@ -392,7 +467,7 @@ function viewReq() {
       </div>
       <div class="team-list">${list.map(m => { const s = ts && ts[m.empId];
         return `<label class="member"><input type="checkbox" ${f.sel[m.empId] ? 'checked' : ''} onchange="S.form.sel[${jsq(m.empId)}]=this.checked;viewReq()">
-        <div class="meta">${esc(m.name)}<small>${esc(m.empId)} · ${esc(m.dept)}${s ? ' · ' + (s.off ? 'วันหยุด' : esc(s.name) + ' ' + esc(s.start) + '–' + esc(s.end)) : ''}</small></div>${s ? codeChip(s) : ''}</label>`; }).join('') || '<div class="empty" style="padding:18px">ไม่พบพนักงาน</div>'}</div>
+        ${avatar(m.empId, m.name, 36)}<div class="meta">${esc(m.name)}<small>${esc(m.empId)} · ${esc(m.dept)}${s ? ' · ' + (s.off ? 'วันหยุด' : esc(s.name) + ' ' + esc(s.start) + '–' + esc(s.end)) : ''}</small></div>${s ? codeChip(s) : ''}</label>`; }).join('') || '<div class="empty" style="padding:18px">ไม่พบพนักงาน</div>'}</div>
       <label class="switch"><input type="checkbox" ${f.notify ? 'checked' : ''} onchange="S.form.notify=this.checked"> แจ้งพนักงานทาง LINE (ใช้โควตา 1 ข้อความ/คน)</label>
       <p class="muted" style="margin:8px 0 0">OT ที่หัวหน้าบันทึกให้จะ "อนุมัติ" ทันที · ระบบตรวจเวลากะของแต่ละคนให้</p></div>` : ''}
 
@@ -414,10 +489,11 @@ function viewReq() {
       <div class="chips">${(c.reasons || []).map(r => `<button class="chip ${f.reason === r ? 'on' : ''}" onclick="setF('reason',${jsq(r)})">${esc(r)}</button>`).join('')}</div>
     </div>
 
-    <div class="submitbar"><button class="btn" ${bad || conflict || (team && !selIds.length) ? 'disabled' : ''} onclick="submitReq()">
+    ${team ? '' : ''}<div class="submitbar"><button class="btn" ${bad || conflict || (team && !selIds.length) ? 'disabled' : ''} onclick="submitReq()">
       ${team ? 'บันทึก OT ให้ ' + selIds.length + ' คน' : 'ส่งคำขอ OT'} · ${fmtH(h)} ชม.</button></div>`;
 }
 function setF(k, v) { S.form[k] = v; viewReq(); }
+function teamPhotos() { if (isAppr() && S.form.mode === 'team') ensurePhotos(S.team.map(m => m.empId)); }
 function setDate(d) { S.form.date = d; if (S.form.mode !== 'team') suggestTimes(); viewReq(); }
 function setStart(t) { const d = calcHours(S.form.start, S.form.end) || 3; S.form.start = t; S.form.end = fromMin(toMin(t) + Math.round(d * 60)); viewReq(); }
 function setDur(h) { S.form.end = fromMin(toMin(S.form.start) + h * 60); viewReq(); }
@@ -471,7 +547,7 @@ function reqCard(r, mode) {
     <div class="date ${hol ? 'hol' : ''}"><small>${TH_D[dow(r.date)]}</small><b>${dd}</b><small>${TH_M[mm - 1]}</small></div>
     <div class="body">
       <div class="top"><span class="time">${esc(r.start)}–${esc(r.end)} · ${fmtH(r.hours)} ชม.</span><span class="pill ${esc(r.status)}">${esc(r.status)}</span></div>
-      ${mode !== 'my' ? `<div style="font-weight:600">${esc(r.name)} <span class="muted">${esc(r.empId)} · ${esc(r.dept)}</span></div>` : ''}
+      ${mode !== 'my' ? `<div class="who">${avatar(r.empId, r.name, 28)}<span>${esc(r.name)} <span class="muted" style="font-weight:400">${esc(r.empId)} · ${esc(r.dept)}</span></span></div>` : ''}
       <div class="reason">${esc(r.reason)}</div>
       <div class="foot"><span>${esc(r.id)}</span>${r.shift ? `<span>· กะ ${esc(r.shift)}</span>` : ''}${hol ? '<span class="pill hol">OT วันหยุด</span>' : ''}
         ${r.by && r.status !== 'รออนุมัติ' ? `<span>· ${r.status === 'ยกเลิก' ? 'ยกเลิกโดย' : 'โดย'} ${esc(r.by)}</span>` : ''}${r.note ? `<span>· ${esc(r.note)}</span>` : ''}</div>
@@ -546,6 +622,7 @@ function viewPend() {
     ${sel.length ? `<div style="height:70px"></div><div class="actionbar">
       <button class="btn sec" onclick="askReject(${jsq(sel)})">ไม่อนุมัติ (${sel.length})</button>
       <button class="btn" onclick="doDecide(${jsq(sel)},true)">อนุมัติ ${sel.length} รายการ · ${fmtH(hrs)} ชม.</button></div>` : ''}`;
+  ensurePhotos(items.map(r => r.empId));
 }
 function togglePend(id, e) { if (e && e.target.closest('button')) return; S.pend.sel[id] = !S.pend.sel[id]; viewPend(); }
 function pendAll(on) { S.pend.items.forEach(r => S.pend.sel[r.id] = on); viewPend(); }
@@ -607,9 +684,10 @@ async function viewDash() {
       <div class="readout">${D.day ? `<b>${thDate(D.day)}</b> · ${fmtH(dayMap[D.day] || 0)} ชม.` : 'แตะแท่งกราฟเพื่อดูยอดของวัน'}</div></div>
     <div class="card"><h2>แยกตามแผนก</h2>${legend}${d.byDept.length ? d.byDept.map(x => `<div class="hbar"><div class="lab"><span>${esc(x.dept)}</span><b>${fmtH(x.approved + x.pending)} ชม.</b></div>${bar(x.approved, x.pending, maxDept)}</div>`).join('') : '<div class="empty" style="padding:14px">ยังไม่มีข้อมูล</div>'}</div>
     <div class="card"><h2>รายบุคคล</h2>${legend}
-      ${d.byEmp.length ? d.byEmp.slice(0, 15).map(x => `<div class="hbar"><div class="lab"><span>${esc(x.name)}${x.maxWeek > d.weeklyCap ? `<span class="badge-over">เกิน ${d.weeklyCap} ชม./สัปดาห์</span>` : ''}</span><b>${fmtH(x.approved + x.pending)} ชม.</b></div>${bar(x.approved, x.pending, maxEmp)}</div>`).join('') : '<div class="empty" style="padding:14px">ยังไม่มีข้อมูล</div>'}
+      ${d.byEmp.length ? d.byEmp.slice(0, 15).map(x => `<div class="hbar"><div class="lab"><span class="who" style="font-weight:400">${avatar(x.empId, x.name, 22)}${esc(x.name)}${x.maxWeek > d.weeklyCap ? `<span class="badge-over">เกิน ${d.weeklyCap} ชม./สัปดาห์</span>` : ''}</span><b>${fmtH(x.approved + x.pending)} ชม.</b></div>${bar(x.approved, x.pending, maxEmp)}</div>`).join('') : '<div class="empty" style="padding:14px">ยังไม่มีข้อมูล</div>'}
       ${d.byEmp.length ? `<details><summary>ดูเป็นตาราง (${d.byEmp.length} คน)</summary><div class="scroll"><table class="tv"><tr><th>พนักงาน</th><th class="n">อนุมัติ</th><th class="n">รอ</th><th class="n">สูงสุด/สัปดาห์</th></tr>
         ${d.byEmp.map(x => `<tr><td>${esc(x.name)}<br><small class="muted">${esc(x.dept)}</small></td><td class="n">${fmtH(x.approved)}</td><td class="n">${fmtH(x.pending)}</td><td class="n">${fmtH(x.maxWeek)}</td></tr>`).join('')}</table></div></details>` : ''}</div>`;
+  ensurePhotos(d.byEmp.slice(0, 15).map(x => x.empId));
 }
 
 async function viewSearch() {
@@ -622,6 +700,7 @@ async function viewSearch() {
       <div class="filters" style="margin:10px 0 0">${[['', 'ทุกสถานะ'], ['รออนุมัติ'], ['อนุมัติ'], ['ไม่อนุมัติ'], ['ยกเลิก']].map(([k, l]) => `<button class="chip ${D.sstatus === k ? 'on' : ''}" onclick="S.data.sstatus=${jsq(k)};S.data.search=null;viewSearch()">${l || k}</button>`).join('')}</div></div>
     <div class="stats"><div class="stat"><small>พบ</small><b>${s.total}<em>รายการ</em></b></div><div class="stat"><small>อนุมัติ / รอ</small><b>${fmtH(s.approvedHours)}<em>/ ${fmtH(s.pendingHours)} ชม.</em></b></div></div>
     ${s.items.length ? s.items.map(r => reqCard(r, 'view')).join('') + (s.total > s.items.length ? `<div class="muted" style="text-align:center">แสดง ${s.items.length} จาก ${s.total} รายการ — ดูทั้งหมดได้ในแท็บ OT_Requests ของ Google Sheet</div>` : '') : '<div class="empty"><span class="ic">🔎</span>ไม่พบรายการ</div>'}`;
+  ensurePhotos(s.items.slice(0, 80).map(r => r.empId));
 }
 
 async function viewPeople() {
@@ -634,9 +713,11 @@ async function viewPeople() {
     ${p.issues.length ? `<div class="alert"><b>ต้องแก้ในฐานข้อมูล</b>${p.issues.map(esc).join('<br>')}</div>` : ''}
     <div class="card" style="padding:12px"><input id="pq" class="inp" placeholder="ค้นหาพนักงาน" value="${esc(D.pq)}" oninput="S.data.pq=this.value;viewPeople();const i=$('#pq');i.focus();i.setSelectionRange(i.value.length,i.value.length)"></div>
     <div class="card" style="padding:6px 12px"><div class="scroll"><table class="tv"><tr><th>พนักงาน</th><th>ผู้อนุมัติ</th><th class="n">LINE</th></tr>
-      ${list.map(x => `<tr style="${x.active ? '' : 'opacity:.5'}"><td><b>${esc(x.name)}</b><br><small class="muted">${esc(x.empId)} · ${esc(x.dept)} · กะ ${esc(x.shift || '-')} · ${esc(x.role)}${x.active ? '' : ' · ลาออก'}</small></td>
+      ${list.map(x => `<tr style="${x.active ? '' : 'opacity:.5'}"><td><div style="display:flex;gap:10px;align-items:center"><button class="avbtn" onclick="openPhoto(${jsq(x.empId)}, ${jsq(x.name)})" aria-label="เปลี่ยนรูป ${esc(x.name)}">${avatar(x.empId, x.name, 40)}<span class="cam">${CAM}</span></button>
+        <div><b>${esc(x.name)}</b><br><small class="muted">${esc(x.empId)} · ${esc(x.dept)} · กะ ${esc(x.shift || '-')} · ${esc(x.role)}${x.active ? '' : ' · ลาออก'}</small></div></div></td>
         <td><small>${x.approvers.map(esc).join('<br>') || '<span style="color:var(--bad)">ไม่มี</span>'}</small></td><td class="n">${x.registered ? '✅' : '<span class="muted">ยัง</span>'}</td></tr>`).join('')}</table></div></div>
-    <p class="muted" style="text-align:center">แก้ไขพนักงาน/ผู้อนุมัติได้ที่แท็บ Employees และ Departments ของ Google Sheet</p>`;
+    <p class="muted" style="text-align:center">แตะรูปเพื่อเปลี่ยนรูปพนักงาน · แก้ไขพนักงาน/ผู้อนุมัติได้ที่แท็บ Employees และ Departments ของ Google Sheet</p>`;
+  ensurePhotos(list.slice(0, 150).map(x => x.empId));
 }
 
 /* ==================================================================
@@ -675,7 +756,7 @@ const DEMO_DB = (() => {
   return { shifts, depts, emps, roster, shiftOf, reasons, reqs, seq };
 })();
 function demoSwitch(u) {
-  DEMO_USER = u; S.me = null; S.tab = 'req'; S.my.items = null; S.pend = { items: null, sel: {} }; S.ros.data = null; S.ros.scope = 'me';
+  DEMO_USER = u; S.photos = {}; S.me = null; S.tab = 'req'; S.my.items = null; S.pend = { items: null, sel: {} }; S.ros.data = null; S.ros.scope = 'me';
   Object.assign(S.data, { view: 'dash', dash: null, search: null, people: null, dept: '' }); Object.assign(S.form, { sel: {}, mode: 'self', start: '', teamShift: null });
   loadMe();
 }
@@ -693,7 +774,7 @@ async function demoApi(a, d) {
   const wk = d => monday(d);
   switch (a) {
     case 'me': { const my = {}; for (let i = -31; i <= 31; i++) { const x = addDays(t, i); my[x] = db.shiftOf(me, x); }
-      return { ok: true, me: { empId: me.empId, name: me.name, position: me.position, dept: me.dept, isApprover: appr && !admin || me.role === 'หัวหน้า', isAdmin: admin, approvers: me.approvers.map(name) },
+      return { ok: true, me: { photo: (db.photos || {})[me.empId] || '', empId: me.empId, name: me.name, position: me.position, dept: me.dept, isApprover: appr && !admin || me.role === 'หัวหน้า', isAdmin: admin, approvers: me.approvers.map(name) },
         team: appr ? team.filter(e => e.empId !== me.empId) : [], myShifts: my, shifts: db.shifts, depts: db.depts.map(x => ({ id: x.id, name: x.name })),
         config: { company: 'บริษัท ตัวอย่าง จำกัด', maxHours: 16, backDays: 31, aheadDays: 31, weeklyCap: CAP, reasons: db.reasons, blockOverlap: true, today: t } }; }
     case 'shiftOn': { const map = {}; team.concat(me).forEach(e => map[e.empId] = db.shiftOf(e, d.date)); return { ok: true, date: d.date, map }; }
@@ -733,6 +814,8 @@ async function demoApi(a, d) {
       const ts = o => o.approved + o.pending; tot.people = ppl.size;
       return { ok: true, month: d.month, weeklyCap: CAP, totals: tot, byDept: Object.values(dept).sort((x, y) => ts(y) - ts(x)), byEmp: Object.values(per).sort((x, y) => ts(y) - ts(x)),
         byDay: Object.keys(day).sort().map(k => ({ date: k, hours: day[k] })), overCap: over.sort((x, y) => y.hours - x.hours) }; }
+    case 'photos': { const out = {}; (d.ids || []).forEach(id => out[id] = (db.photos || {})[id] || ''); return { ok: true, map: out }; }
+    case 'setPhoto': { if (d.empId !== me.empId && !admin) return { ok: false, error: 'เปลี่ยนรูปได้เฉพาะของตัวเอง' }; db.photos = db.photos || {}; db.photos[d.empId] = d.data || ''; return { ok: true, empId: d.empId, src: d.data || '' }; }
     case 'people': if (!admin) return { ok: false, error: 'เฉพาะ Admin' };
       return { ok: true, issues: [], items: db.emps.map((e, i) => ({ empId: e.empId, name: e.name, dept: e.dept, position: e.position, role: e.role, active: true, registered: i % 4 !== 3, shift: e.shift, approvers: e.approvers.map(name) })) };
   }
