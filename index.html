@@ -105,6 +105,7 @@
   .req.sel{outline:2px solid var(--accent)}
   .pill{font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap}
   .pill.รออนุมัติ{background:var(--warn-soft);color:#8A5A12}
+  .pill.รออนุมัติขั้น{background:#DBEAFE;color:#1E40AF}
   .pill.อนุมัติ{background:var(--ok-soft);color:var(--ok)}
   .pill.ไม่อนุมัติ{background:var(--bad-soft);color:var(--bad)}
   .pill.ยกเลิก{background:var(--muted-soft);color:var(--muted)}
@@ -228,7 +229,8 @@ const CONFIG = {
   LIFF_ID: '2012970333-4yDsJOmU',
   API_URL: 'https://script.google.com/macros/s/AKfycbzRgiNIqfR-MP1AyEeszzoYbo1u8bAAGojLogPy92xFr70bLC0l6FpbVeou0LfEJZurxA/exec',
 };
-const DEMO = !CONFIG.LIFF_ID || new URLSearchParams(location.search).has('demo');
+const DEMO = !CONFIG.LIFF_ID || new URLSearchParams(location.search).has('de
+mo');
 
 const S = {
   me: null, team: [], cfg: null, profile: null, photos: {}, tab: 'req', myShifts: {}, shiftList: [], depts: [],
@@ -345,7 +347,10 @@ async function removePhoto(empId) {
 }
 
 const codeChip = s => `<span class="code" style="background:${shiftColor(s.code, s.off)}" title="${esc(s.code + ' ' + s.name)}">${esc(shiftShort(s))}</span>`;
-const shiftText = s => s.off ? 'วันหยุด' : esc(s.name) + (s.start ? ` ${esc(s.start)}–${esc(s.end)}` : '');
+const shiftText = s => (s.holiday ? '🎌 ' + esc(s.holiday) + (s.off ? '' : ' · ') : '') + (s.off ? (s.holiday ? '' : 'วันหยุด') : esc(s.name) + (s.start ? ` ${esc(s.start)}–${esc(s.end)}` : ''));
+const isPend = st => /^รออนุมัติ/.test(st || '');
+/** ชั่วโมง OT สุทธิ (หักพักตาม Settings.OT_BREAK_RULE) */
+function otNet(s, e) { const raw = calcHours(s, e), r = ((S.cfg && S.cfg.otBreak) || []).find(x => raw >= x[0]), d = r ? r[1] : 0; return { raw, deduct: d, net: Math.max(0, Math.round((raw - d) * 100) / 100) }; }
 
 /* ตรวจทับเวลากะ (ฝั่งแอป — ฝั่งเซิร์ฟเวอร์ตรวจซ้ำ) */
 function clientConflict(date, start, end, shiftMap) {
@@ -507,7 +512,7 @@ function go(t) { S.tab = t; closeSheet(); render(); window.scrollTo(0, 0); }
 function viewReq() {
   const f = S.form, c = S.cfg, t = today();
   const team = isAppr() && f.mode === 'team';
-  const h = calcHours(f.start, f.end), bad = h <= 0 || h > c.maxHours;
+  const h = calcHours(f.start, f.end), on = otNet(f.start, f.end), bad = h <= 0 || h > c.maxHours;
   const overnight = f.start && f.end && toMin(f.end) <= toMin(f.start);
   const myShift = S.myShifts[f.date];
   const conflict = !team ? clientConflict(f.date, f.start, f.end, S.myShifts) : '';
@@ -530,7 +535,7 @@ function viewReq() {
     <div class="card"><h2><span class="n">${n++}</span>วันที่ทำ OT</h2>
       <input type="date" class="inp" value="${f.date}" min="${addDays(t, -c.backDays)}" max="${addDays(t, c.aheadDays)}" onchange="setDate(this.value)" aria-label="วันที่ทำ OT">
       <div class="chips">${[['เมื่อวาน', addDays(t, -1)], ['วันนี้', t], ['พรุ่งนี้', addDays(t, 1)]].map(([l, d]) => `<button class="chip ${f.date === d ? 'on' : ''}" onclick="setDate('${d}')">${l}</button>`).join('')}</div>
-      ${!team && myShift ? `<div class="shiftbox ${myShift.off ? 'hol' : ''}">${codeChip(myShift)}<div><b>${thDate(f.date)}</b><br>${myShift.off ? 'วันหยุดของคุณ — นับเป็น OT วันหยุด' : 'กะของคุณ: ' + shiftText(myShift)}</div></div>`
+      ${!team && myShift ? `<div class="shiftbox ${myShift.off ? 'hol' : ''}">${codeChip(myShift)}<div><b>${thDate(f.date)}</b><br>${myShift.holiday ? shiftText(myShift) + ' — OT วันหยุด' : myShift.off ? 'วันหยุดของคุณ — นับเป็น OT วันหยุด' : 'กะของคุณ: ' + shiftText(myShift)}</div></div>`
         : `<div class="muted" style="margin-top:8px">${thDate(f.date)}</div>`}
     </div>
 
@@ -558,7 +563,7 @@ function viewReq() {
       <div class="chips" style="margin-top:0">${startChips.map(x => `<button class="chip ${f.start === x ? 'on' : hint.includes(x) ? 'hint' : ''}" onclick="setStart('${x}')">${x}${x === hint[0] ? ' เลิกกะ' : x === hint[1] ? ' ก่อนเข้ากะ' : ''}</button>`).join('')}</div>
       <label class="lbl" style="margin-top:12px">ระยะเวลา</label>
       <div class="chips" style="margin-top:0">${[1, 2, 3, 4, 8].map(d => `<button class="chip ${h === d ? 'on' : ''}" onclick="setDur(${d})">${d} ชม.</button>`).join('')}</div>
-      <div class="hours ${bad ? 'err' : ''}"><b>${fmtH(h)}</b><span>ชั่วโมง${overnight && !bad ? ' · ข้ามเที่ยงคืน' : ''}${bad ? ' · ต้องมากกว่า 0 และไม่เกิน ' + c.maxHours + ' ชม.' : ''}</span></div>
+      <div class="hours ${bad ? 'err' : ''}"><b>${fmtH(on.net)}</b><span>ชั่วโมง${on.deduct && !bad ? ` (รวม ${fmtH(on.raw)} − พัก ${fmtH(on.deduct)})` : ''}${overnight && !bad ? ' · ข้ามเที่ยงคืน' : ''}${bad ? ' · ต้องมากกว่า 0 และไม่เกิน ' + c.maxHours + ' ชม.' : ''}</span></div>
       ${conflict ? `<div class="warn-line">⚠️ ${esc(conflict)} — กรุณาเลือกเวลานอกกะ</div>` : ''}
     </div>
 
@@ -568,7 +573,7 @@ function viewReq() {
     </div>
 
     ${team ? '' : ''}<div class="submitbar"><button class="btn" ${bad || conflict || (team && !selIds.length) ? 'disabled' : ''} onclick="submitReq()">
-      ${team ? 'บันทึก OT ให้ ' + selIds.length + ' คน' : 'ส่งคำขอ OT'} · ${fmtH(h)} ชม.</button></div>`;
+      ${team ? 'บันทึก OT ให้ ' + selIds.length + ' คน' : 'ส่งคำขอ OT'} · ${fmtH(on.net)} ชม.</button></div>`;
 }
 function setF(k, v) { S.form[k] = v; viewReq(); }
 function teamPhotos() { if (isAppr() && S.form.mode === 'team') ensurePhotos(S.team.map(m => m.empId)); }
@@ -611,8 +616,8 @@ async function viewMy() {
   if (S.my.kind === 'leave') return viewMyLeave();
   if (!S.my.items) { v.innerHTML = spin; const j = await call('myList', {}, { quiet: true }); S.my.items = j.items || []; if (S.tab !== 'my') return; }
   const m = S.my.month, inM = S.my.items.filter(r => r.date.startsWith(m));
-  const sum = st => inM.filter(r => r.status === st).reduce((a, r) => a + r.hours, 0);
-  const list = inM.filter(r => S.my.filter === 'all' || r.status === S.my.filter);
+  const sum = st => inM.filter(r => st === 'รออนุมัติ' ? isPend(r.status) : r.status === st).reduce((a, r) => a + r.hours, 0);
+  const list = inM.filter(r => S.my.filter === 'all' || r.status === S.my.filter || (S.my.filter === 'รออนุมัติ' && isPend(r.status)));
   v.innerHTML = `
     ${mySeg()}
     <div class="monthnav"><button onclick="S.my.month=addMonth(S.my.month,-1);viewMy()" aria-label="เดือนก่อน">‹</button><b>${thMonth(m)}</b><button onclick="S.my.month=addMonth(S.my.month,1);viewMy()" aria-label="เดือนถัดไป">›</button></div>
@@ -637,8 +642,8 @@ function reqCard(r, mode) {
       ${mode !== 'my' ? `<div class="who">${avatar(r.empId, r.name, 28)}<span>${esc(r.name)} <span class="muted" style="font-weight:400">${esc(r.empId)} · ${esc(r.dept)}</span></span></div>` : ''}
       <div class="reason">${esc(r.reason)}</div>
       <div class="foot"><span>${esc(r.id)}</span>${r.shift ? `<span>· กะ ${esc(r.shift)}</span>` : ''}${r.type ? `<span class="pill ${r.type === (S.cfg.otTypes || [])[0] ? 'hol' : 'type'}">${esc(r.type)}</span>` : hol ? '<span class="pill hol">OT วันหยุด</span>' : ''}
-        ${r.by && r.status !== 'รออนุมัติ' ? `<span>· ${r.status === 'ยกเลิก' ? 'ยกเลิกโดย' : 'โดย'} ${esc(r.by)}</span>` : ''}${r.note ? `<span>· ${esc(r.note)}</span>` : ''}</div>
-      ${mode === 'my' && r.status === 'รออนุมัติ' ? `<div class="actions"><button class="btn sm ghost" onclick="askWithdraw(${jsq(r.id)})">ยกเลิกคำขอ</button></div>` : ''}
+        ${r.by && !isPend(r.status) ? `<span>· ${r.status === 'ยกเลิก' ? 'ยกเลิกโดย' : 'โดย'} ${esc(r.by)}</span>` : ''}${r.note ? `<span>· ${esc(r.note)}</span>` : ''}</div>
+      ${mode === 'my' && isPend(r.status) ? `<div class="actions"><button class="btn sm ghost" onclick="askWithdraw(${jsq(r.id)})">ยกเลิกคำขอ</button></div>` : ''}
       ${mode === 'pend' ? `<div class="actions"><button class="btn sm sec" onclick="event.stopPropagation();askReject([${jsq(r.id)}])">ไม่อนุมัติ</button><button class="btn sm" onclick="event.stopPropagation();doDecide([${jsq(r.id)}],true)">อนุมัติ</button></div>` : ''}
     </div></div>`;
 }
@@ -842,8 +847,8 @@ function leaveCard(r, mode) {
       ${mode !== 'my' ? `<div class="who">${avatar(r.empId, r.name, 28)}<span>${esc(r.name)} <span class="muted" style="font-weight:400">${esc(r.empId)} · ${esc(r.dept)}</span></span></div>` : ''}
       <div class="reason">${esc(r.reason)}</div>
       <div class="foot"><span>${esc(r.id)}</span>${r.hasFile ? `<button class="linkbtn" onclick="event.stopPropagation();viewAttach(${jsq(r.id)})">📎 ดูไฟล์แนบ</button>` : ''}
-        ${r.by && r.status !== 'รออนุมัติ' ? `<span>· ${r.status === 'ยกเลิก' ? 'ยกเลิกโดย' : 'โดย'} ${esc(r.by)}</span>` : ''}${r.note ? `<span>· ${esc(r.note)}</span>` : ''}</div>
-      ${mode === 'my' && r.status === 'รออนุมัติ' ? `<div class="actions"><button class="btn sm ghost" onclick="askWithdraw(${jsq(r.id)})">ยกเลิกคำขอ</button></div>` : ''}
+        ${r.by && !isPend(r.status) ? `<span>· ${r.status === 'ยกเลิก' ? 'ยกเลิกโดย' : 'โดย'} ${esc(r.by)}</span>` : ''}${r.note ? `<span>· ${esc(r.note)}</span>` : ''}</div>
+      ${mode === 'my' && isPend(r.status) ? `<div class="actions"><button class="btn sm ghost" onclick="askWithdraw(${jsq(r.id)})">ยกเลิกคำขอ</button></div>` : ''}
       ${mode === 'pend' ? `<div class="actions"><button class="btn sm sec" onclick="event.stopPropagation();askReject([${jsq(r.id)}])">ไม่อนุมัติ</button><button class="btn sm" onclick="event.stopPropagation();doDecide([${jsq(r.id)}],true)">อนุมัติ</button></div>` : ''}
     </div></div>`;
 }
@@ -865,8 +870,8 @@ async function viewMyLeave() {
   const data = S.lvCache[y];
   if (!data) { v.innerHTML = mySeg() + spin; await loadLeaves(y); if (S.tab === 'my' && S.my.kind === 'leave') viewMyLeave(); return; }
   const inM = data.items.filter(r => r.from.startsWith(m) || r.to.startsWith(m) || (r.from < m && r.to > m));
-  const sum = st => inM.filter(r => r.status === st).reduce((a, r) => a + r.days, 0);
-  const list = inM.filter(r => S.my.filter === 'all' || r.status === S.my.filter);
+  const sum = st => inM.filter(r => st === 'รออนุมัติ' ? isPend(r.status) : r.status === st).reduce((a, r) => a + r.days, 0);
+  const list = inM.filter(r => S.my.filter === 'all' || r.status === S.my.filter || (S.my.filter === 'รออนุมัติ' && isPend(r.status)));
   v.innerHTML = `${mySeg()}
     <div class="monthnav"><button onclick="S.my.month=addMonth(S.my.month,-1);viewMy()" aria-label="เดือนก่อน">‹</button><b>${thMonth(m)}</b><button onclick="S.my.month=addMonth(S.my.month,1);viewMy()" aria-label="เดือนถัดไป">›</button></div>
     <div class="stats">
@@ -1013,8 +1018,8 @@ function shiftCard(r, mode) {
       ${mode !== 'my' || peerSide ? `<div class="who">${avatar(r.empId, r.name, 28)}<span>${peerSide ? 'จาก ' : ''}${esc(r.name)} <span class="muted" style="font-weight:400">${esc(r.empId)} · ${esc(r.dept)}</span></span></div>` : ''}
       ${r.peerId && !peerSide ? `<div class="sub2">🔁 สลับกับ ${esc(r.peerName)} (${esc(r.newLabel)} → ${esc(r.oldLabel)})</div>` : ''}
       <div class="reason">${esc(r.reason)}</div>
-      <div class="foot"><span>${esc(r.id)}</span>${r.by && r.status !== 'รออนุมัติ' && r.status !== 'รอเพื่อนตอบรับ' ? `<span>· ${r.status === 'ยกเลิก' ? 'ยกเลิกโดย' : 'โดย'} ${esc(r.by)}</span>` : ''}${r.note ? `<span>· ${esc(r.note)}</span>` : ''}</div>
-      ${mode === 'my' && !peerSide && (r.status === 'รออนุมัติ' || r.status === 'รอเพื่อนตอบรับ') ? `<div class="actions"><button class="btn sm ghost" onclick="askWithdraw(${jsq(r.id)})">ยกเลิกคำขอ</button></div>` : ''}
+      <div class="foot"><span>${esc(r.id)}</span>${r.by && !isPend(r.status) && r.status !== 'รอเพื่อนตอบรับ' ? `<span>· ${r.status === 'ยกเลิก' ? 'ยกเลิกโดย' : 'โดย'} ${esc(r.by)}</span>` : ''}${r.note ? `<span>· ${esc(r.note)}</span>` : ''}</div>
+      ${mode === 'my' && !peerSide && (isPend(r.status) || r.status === 'รอเพื่อนตอบรับ') ? `<div class="actions"><button class="btn sm ghost" onclick="askWithdraw(${jsq(r.id)})">ยกเลิกคำขอ</button></div>` : ''}
       ${mode === 'peer' ? `<div class="actions"><button class="btn sm sec" onclick="peerReply(${jsq(r.id)},false)">ไม่ตกลง</button><button class="btn sm" onclick="peerReply(${jsq(r.id)},true)">ตกลงสลับ</button></div>` : ''}
       ${mode === 'pend' ? `<div class="actions"><button class="btn sm sec" onclick="event.stopPropagation();askReject([${jsq(r.id)}])">ไม่อนุมัติ</button><button class="btn sm" onclick="event.stopPropagation();doDecide([${jsq(r.id)}],true)">อนุมัติ</button></div>` : ''}
     </div></div>`;
@@ -1302,7 +1307,7 @@ async function demoApi(a, d) {
     case 'me': { const my = {}; for (let i = -31; i <= 31; i++) { const x = addDays(t, i); my[x] = db.shiftOf(me, x); }
       return { ok: true, me: { photo: (db.photos || {})[me.empId] || '', empId: me.empId, name: me.name, position: me.position, dept: me.dept, isApprover: appr && !admin || me.role === 'หัวหน้า', isAdmin: admin, approvers: me.approvers.map(name) },
         team: appr ? team.filter(e => e.empId !== me.empId) : [], myShifts: my, shifts: db.shifts, depts: db.depts.map(x => ({ id: x.id, name: x.name })),
-        config: { shiftBack: 7, shiftAhead: 60, swapConsent: true, company: 'บริษัท ตัวอย่าง จำกัด', maxHours: 16, backDays: 31, aheadDays: 31, weeklyCap: CAP, reasons: db.reasons, blockOverlap: true, today: t,
+        config: { otBreak: [[5, 1], [2.5, 0.5]], approvalSteps: 2, shiftBack: 7, shiftAhead: 60, swapConsent: true, company: 'บริษัท ตัวอย่าง จำกัด', maxHours: 16, backDays: 31, aheadDays: 31, weeklyCap: CAP, reasons: db.reasons, blockOverlap: true, today: t,
           otTypes: db.otTypes, hoursPerDay: 8, leaveBreak: ['12:00', '13:00'], leaveBack: 60, leaveAhead: 365 },
         leave: balance(me, t.slice(0, 4)), peerCount: db.scs.filter(r => r.peerId === me.empId && r.status === 'รอเพื่อนตอบรับ').length, pendingCount: appr ? db.reqs.concat(db.lvs, db.scs).filter(r => r.status === 'รออนุมัติ' && canLv(r)).length : 0 }; }
     case 'shiftOn': { const map = {}; team.concat(me).forEach(e => map[e.empId] = db.shiftOf(e, d.date)); return { ok: true, date: d.date, map }; }
