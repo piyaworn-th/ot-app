@@ -8,7 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
+<link rel="preconnect" href="https://api.line.me">
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js" async id="liffsdk"></script>
 <style>
   /* ฟอนต์ Sarabun = ฟอนต์ไทยแบบมีหัว อ่านง่ายบนมือถือ */
   :root{
@@ -106,6 +109,32 @@
   .pill.ไม่อนุมัติ{background:var(--bad-soft);color:var(--bad)}
   .pill.ยกเลิก{background:var(--muted-soft);color:var(--muted)}
   .pill.hol{background:var(--hol-soft);color:#5B21B6}
+  .pill.type{background:var(--accent-soft);color:var(--accent)}
+  .pill.unpaid{background:var(--bad-soft);color:var(--bad)}
+  .req .date.lv{background:#E6F0FB;color:#1E4F8A}
+  .req .date.sc{background:#EDE9FE;color:#5B21B6}
+  .scsum{margin-top:12px;background:#EDE9FE;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+  .scsum div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .scsum .who2{min-width:64px;font-weight:600;color:#4C1D95}
+  .scsum .ar{color:#5B21B6;font-weight:700}
+  .scsum small{color:var(--ink2);font-size:13px}
+  .daylist .chg{margin-left:auto;border:1.5px solid var(--line);background:#fff;border-radius:99px;font-size:12.5px;padding:3px 10px;color:var(--ink2)}
+  .req .sub2{font-size:14px;color:var(--ink2);margin-top:1px}
+  .linkbtn{border:0;background:none;color:var(--accent);font-weight:600;padding:0;font-size:13px;text-decoration:underline}
+  .bal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .bal button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 11px;text-align:left;min-height:84px;display:flex;flex-direction:column;gap:2px}
+  .bal button.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand) inset}
+  .bal .nm{font-size:13.5px;color:var(--ink2);line-height:1.3}
+  .bal .big{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+  .bal .big em{font-style:normal;font-size:12.5px;color:var(--ink3);font-weight:500;display:block;line-height:1.2}
+  .bal .big.neg{color:var(--bad)}
+  .bal .meta{font-size:12px;color:var(--ink3)}
+  .bar{height:5px;border-radius:3px;background:var(--muted-soft);overflow:hidden;margin-top:4px;display:flex;gap:2px}
+  .bar i{display:block;height:100%}
+  .filebox{display:flex;align-items:center;gap:10px;border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px;min-height:52px}
+  .filebox img{width:44px;height:44px;object-fit:cover;border-radius:8px}
+  .filebox .fn{flex:1;font-size:14px;word-break:break-all}
+  .sync{position:fixed;top:8px;right:10px;z-index:30;background:rgba(20,52,43,.85);color:#fff;font-size:12px;border-radius:99px;padding:3px 10px}
 
   .monthnav{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:6px;margin-bottom:12px}
   .monthnav button{border:0;background:transparent;width:44px;height:40px;border-radius:10px;font-size:22px;color:var(--ink2)}
@@ -199,14 +228,17 @@ const CONFIG = {
   LIFF_ID: '2012970333-4yDsJOmU',
   API_URL: 'https://script.google.com/macros/s/AKfycbzRgiNIqfR-MP1AyEeszzoYbo1u8bAAGojLogPy92xFr70bLC0l6FpbVeou0LfEJZurxA/exec',
 };
+
 const DEMO = !CONFIG.LIFF_ID || new URLSearchParams(location.search).has('demo');
 
 const S = {
   me: null, team: [], cfg: null, profile: null, photos: {}, tab: 'req', myShifts: {}, shiftList: [], depts: [],
-  form: { mode: 'self', date: '', start: '', end: '', reason: '', sel: {}, q: '', notify: true, teamShift: null },
-  my: { month: '', filter: 'all', items: null },
+  form: { mode: 'self', date: '', start: '', end: '', reason: '', sel: {}, q: '', notify: true, teamShift: null, type: '' },
+  my: { month: '', filter: 'all', items: null, kind: 'ot' },
+  leave: [], lvCache: {}, pendCount: 0,
+  lv: { year: '', f: { type: '', mode: 'day', from: '', to: '', start: '', end: '', reason: '', file: null }, server: null },
   pend: { items: null, sel: {} },
-  ros: { start: '', scope: 'me', dept: '', data: null },
+  ros: { start: '', scope: 'me', dept: '', data: null, view: 'grid' }, peerCount: 0,
   data: { view: 'dash', month: '', dept: '', dash: null, day: null, search: null, sq: '', sstatus: '', people: null, pq: '' },
 };
 
@@ -346,34 +378,70 @@ async function call(action, data, opt) {
   finally { if (!opt.quiet) loading(false); }
 }
 
-/* ---------- boot ---------- */
+/* ---------- boot: แสดงข้อมูลล่าสุดจากเครื่องทันที แล้วอัปเดตจากเซิร์ฟเวอร์เบื้องหลัง ---------- */
+const LS_KEY = 'otapp.me.v4.' + (CONFIG.LIFF_ID || 'demo');
+function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* เต็ม/ปิดใช้ */ } }
+function readTab() {
+  const q = new URLSearchParams(location.search);
+  let t = q.get('tab');
+  if (!t && q.get('liff.state')) { try { t = new URLSearchParams(decodeURIComponent(q.get('liff.state')).replace(/^[^?]*\?/, '')).get('tab'); } catch (e) { /* ignore */ } }
+  if (t === 'shift') { S.tab = 'ros'; S.ros.view = 'chg'; }
+  else if (t && ['req', 'leave', 'my', 'ros', 'pend', 'data'].includes(t)) S.tab = t;
+}
+const userBusy = () => !!$('#sh') || !!(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
 async function boot() {
+  readTab();
+  const cached = !DEMO && lsGet(LS_KEY);
+  if (cached && cached.ok && cached.me) { applyMe(cached, true); syncBadge(true); }
   try {
     if (!DEMO) {
+      await new Promise((ok, bad) => { if (window.liff) return ok(); const t = $('#liffsdk'); t.addEventListener('load', ok); t.addEventListener('error', () => bad(new Error('โหลด LINE SDK ไม่ได้ ตรวจสอบอินเทอร์เน็ต'))); });
       await liff.init({ liffId: CONFIG.LIFF_ID });
       if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
-      try { S.profile = await liff.getProfile(); } catch (e) { /* ไม่บังคับ */ }
+      readTab();
+      try { const tk = liff.getDecodedIDToken(); S.pic = (tk && tk.picture) || ''; } catch (e) { /* ไม่บังคับ */ }
     }
     await loadMe();
   } catch (e) {
+    if (S.me) { toast('อัปเดตข้อมูลไม่สำเร็จ: ' + e.message); return; }
     $('#app').innerHTML = `<div class="boot"><div><div style="font-size:36px">⚠️</div><b>เปิดแอปไม่สำเร็จ</b><p style="color:var(--ink2)">${esc(e.message)}</p><button class="btn" onclick="location.reload()">ลองใหม่</button></div></div>`;
-  }
+  } finally { syncBadge(false); }
 }
+function syncBadge(on) { let b = $('#sync'); if (on && !b) { b = document.createElement('div'); b.id = 'sync'; b.className = 'sync'; b.textContent = 'กำลังอัปเดต…'; document.body.appendChild(b); } if (!on && b) b.remove(); }
 async function loadMe() {
-  const j = await api('me', { pic: (S.profile && S.profile.pictureUrl) || '' });
-  if (!j.ok && j.code === 'NOT_REGISTERED') { S.diag = { uid: j.uid, version: j.version }; return renderRegister(); }
-  S.diag = { uid: j.uid, version: j.version };
+  const j = await api('me', { pic: S.pic || '' });
+  if (!j.ok && j.code === 'NOT_REGISTERED') { lsSet(LS_KEY, null); S.me = null; S.diag = { uid: j.uid, version: j.version }; return renderRegister(); }
   if (!j.ok) throw new Error(j.error);
-  S.me = j.me; S.photos[j.me.empId] = j.me.photo || (S.profile && S.profile.pictureUrl) || '';
+  if (!DEMO) lsSet(LS_KEY, j);
+  applyMe(j, false);
+  prefetch();
+}
+function applyMe(j, fromCache) {
+  S.diag = { uid: j.uid, version: j.version };
+  const sig = JSON.stringify([j.me, j.config, j.leave, j.team, j.myShifts]);
+  const same = S.meSig === sig;
+  S.meSig = sig;
+  S.me = j.me; S.photos[j.me.empId] = j.me.photo || S.pic || S.photos[j.me.empId] || '';
   S.team = j.team || []; S.cfg = j.config; S.myShifts = j.myShifts || {}; S.shiftList = j.shifts || []; S.depts = j.depts || [];
+  S.leave = j.leave || []; S.pendCount = j.pendingCount || 0; S.peerCount = j.peerCount || 0;
+  if (fromCache) S.cfg.today = bkkToday();
   const t = today();
   S.form.date = S.form.date || t;
   S.my.month = S.my.month || t.slice(0, 7);
   S.data.month = S.data.month || t.slice(0, 7);
   S.ros.start = S.ros.start || monday(t);
+  S.lv.year = S.lv.year || t.slice(0, 4);
+  if (!S.lv.f.from) { let d = addDays(t, 1); for (let i = 0; i < 14 && S.myShifts[d] && S.myShifts[d].off; i++) d = addDays(d, 1); S.lv.f.from = S.lv.f.to = d; }
   if (!S.form.start) suggestTimes();
   if (!isAppr() && (S.tab === 'pend' || S.tab === 'data')) S.tab = 'req';
-  render();
+  if (S.rendered && (same || userBusy())) { updateNav(); return; }
+  render(); S.rendered = true;
+}
+/** โหลดข้อมูลที่น่าจะใช้ต่อไว้ล่วงหน้า (ทำพร้อมกัน ไม่บล็อกหน้าจอ) */
+function prefetch() {
+  if (!S.my.items) call('myList', {}, { quiet: true, allowFail: true }).then(j => { if (j.ok) { S.my.items = j.items; if (S.tab === 'my' && S.my.kind === 'ot' && !userBusy()) viewMy(); } });
+  loadLeaves(today().slice(0, 4), true).then(() => { if ((S.tab === 'leave' || (S.tab === 'my' && S.my.kind === 'leave')) && !userBusy()) render(); });
   if (isAppr()) refreshPending(true);
 }
 function suggestTimes() {
@@ -406,25 +474,30 @@ const ICONS = {
   my: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
   ros: '<svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M9 9.5v10M15 9.5v10"/></svg>',
   pend: '<svg viewBox="0 0 24 24"><path d="M9 11.5l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="3"/></svg>',
+  leave: '<svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M4 12.5h16M12 11v3"/></svg>',
   data: '<svg viewBox="0 0 24 24"><path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/></svg>',
 };
 function header(minimal) {
   const me = S.me;
   const demo = DEMO ? `<div class="demo-bar">โหมดตัวอย่าง · มุมมอง
       ${[['A001', 'Admin'], ['S001', 'หัวหน้า'], ['E001', 'พนักงาน'], ['NEW', 'ยังไม่ลงทะเบียน']].map(([k, l]) => `<button class="${DEMO_USER === k ? 'on' : ''}" onclick="demoSwitch('${k}')">${l}</button>`).join('')}</div>` : '';
-  return demo + `<header>${S.cfg ? `<div class="co">${esc(S.cfg.company)} · ระบบขอ OT</div>` : ''}<div class="row">
+  return demo + `<header>${S.cfg ? `<div class="co">${esc(S.cfg.company)} · ระบบ OT / ลา</div>` : ''}<div class="row">
       ${me ? `<button class="avbtn" onclick="openPhoto(${jsq(me.empId)}, ${jsq(me.name)})" aria-label="เปลี่ยนรูป">${avatar(me.empId, me.name, 46)}<span class="cam">${CAM}</span></button>` : '<span class="av" style="width:46px;height:46px">?</span>'}
       <div><h1>${me ? esc(me.name) : 'ระบบขอ OT'}</h1><div class="sub">${me ? esc(me.empId + ' · ' + (me.position ? me.position + ' · ' : '') + me.dept) : 'กรุณาลงทะเบียน'}</div></div>
       ${me && !minimal ? `<span class="role">${me.isAdmin ? 'Admin' : me.isApprover ? 'หัวหน้า' : 'พนักงาน'}</span>` : ''}
     </div></header>`;
 }
-function render() {
-  const tabs = [['req', 'ขอ OT'], ['my', 'ประวัติ'], ['ros', 'ตารางกะ']];
+function navHtml() {
+  const tabs = [['req', 'ขอ OT'], ['leave', 'ลา'], ['my', 'ประวัติ'], ['ros', 'ตารางกะ']];
   if (isAppr()) tabs.push(['pend', 'อนุมัติ'], ['data', isAdmin() ? 'ข้อมูล' : 'สรุป']);
-  const cnt = S.pend.items ? S.pend.items.length : 0;
-  $('#app').innerHTML = header() + '<main id="view"></main><nav class="tabs">' + tabs.map(([k, l]) =>
-    `<button class="${S.tab === k ? 'on' : ''}" onclick="go('${k}')" aria-label="${l}">${ICONS[k]}${l}${k === 'pend' && cnt ? `<span class="cnt">${cnt > 99 ? '99+' : cnt}</span>` : ''}</button>`).join('') + '</nav>';
-  ({ req: viewReq, my: viewMy, ros: viewRos, pend: viewPend, data: viewData })[S.tab]();
+  const cnt = S.pend.items ? S.pend.items.length : S.pendCount;
+  return '<nav class="tabs">' + tabs.map(([k, l]) =>
+    `<button class="${S.tab === k ? 'on' : ''}" onclick="go('${k}')" aria-label="${l}">${ICONS[k]}${l}${k === 'pend' && cnt ? `<span class="cnt">${cnt > 99 ? '99+' : cnt}</span>` : k === 'ros' && S.peerCount ? `<span class="cnt" style="background:#7C3AED">${S.peerCount}</span>` : ''}</button>`).join('') + '</nav>';
+}
+function updateNav() { const n = $('nav.tabs'); if (n) n.outerHTML = navHtml(); }
+function render() {
+  $('#app').innerHTML = header() + '<main id="view"></main>' + navHtml();
+  ({ req: viewReq, leave: viewLeave, my: viewMy, ros: viewRos, pend: viewPend, data: viewData })[S.tab]();
 }
 function go(t) { S.tab = t; closeSheet(); render(); window.scrollTo(0, 0); }
 
@@ -446,6 +519,7 @@ function viewReq() {
   if (team) setTimeout(teamPhotos, 0);
   const hint = myShift && !myShift.off && myShift.end ? [myShift.end, myShift.start ? fromMin(toMin(myShift.start) - 120) : null].filter(Boolean) : [];
   const startChips = [...new Set(hint.concat(myShift && myShift.off ? ['08:00', '09:00', '13:00'] : ['17:00', '18:00']))].slice(0, 5);
+  const types = c.otTypes || [], autoT = autoOtType(), curT = f.type || autoT;
   let n = 1;
 
   $('#view').innerHTML = `
@@ -459,6 +533,10 @@ function viewReq() {
       ${!team && myShift ? `<div class="shiftbox ${myShift.off ? 'hol' : ''}">${codeChip(myShift)}<div><b>${thDate(f.date)}</b><br>${myShift.off ? 'วันหยุดของคุณ — นับเป็น OT วันหยุด' : 'กะของคุณ: ' + shiftText(myShift)}</div></div>`
         : `<div class="muted" style="margin-top:8px">${thDate(f.date)}</div>`}
     </div>
+
+    ${types.length ? `<div class="card"><h2><span class="n">${n++}</span>ประเภท OT</h2>
+      <div class="seg">${team ? `<button class="${!f.type ? 'on' : ''}" onclick="setF('type','')">ตามกะแต่ละคน</button>` : ''}${types.map(x => `<button class="${curT === x ? 'on' : ''}" onclick="setF('type',${jsq(x)})">${esc(x.replace(/\s*\(.*\)$/, ''))}${x === autoT && !team ? ' ⭐' : ''}</button>`).join('')}</div>
+      <p class="muted" style="margin:8px 2px 0">${esc(types[0])} = ทำ OT ในวันหยุดบริษัท · ${esc(types[1] || '')} = ทำต่อจากเวลาเลิกงาน${!team && autoT ? '<br>⭐ ระบบเลือกให้ตามตารางกะ (เปลี่ยนได้)' : ''}</p></div>` : ''}
 
     ${team ? `<div class="card"><h2><span class="n">${n++}</span>เลือกพนักงาน</h2>
       <div class="team-tools">
@@ -494,7 +572,12 @@ function viewReq() {
 }
 function setF(k, v) { S.form[k] = v; viewReq(); }
 function teamPhotos() { if (isAppr() && S.form.mode === 'team') ensurePhotos(S.team.map(m => m.empId)); }
-function setDate(d) { S.form.date = d; if (S.form.mode !== 'team') suggestTimes(); viewReq(); }
+function setDate(d) { S.form.date = d; S.form.type = ''; if (S.form.mode !== 'team') suggestTimes(); viewReq(); }
+function autoOtType() {
+  const types = (S.cfg && S.cfg.otTypes) || [], s = S.myShifts[S.form.date];
+  if (!types.length || (isAppr() && S.form.mode === 'team')) return '';
+  return s && s.off ? types[0] : types[1] || types[0];
+}
 function setStart(t) { const d = calcHours(S.form.start, S.form.end) || 3; S.form.start = t; S.form.end = fromMin(toMin(t) + Math.round(d * 60)); viewReq(); }
 function setDur(h) { S.form.end = fromMin(toMin(S.form.start) + h * 60); viewReq(); }
 function selAll(on) { const q = S.form.q.trim().toLowerCase(); S.team.filter(m => !q || (m.name + m.empId + m.dept).toLowerCase().includes(q)).forEach(m => S.form.sel[m.empId] = on); viewReq(); }
@@ -509,15 +592,15 @@ async function loadTeamShift() {
 }
 async function submitReq() {
   const f = S.form, team = isAppr() && f.mode === 'team';
-  const j = await call('submit', { date: f.date, start: f.start, end: f.end, reason: f.reason.trim(), empIds: team ? Object.keys(f.sel).filter(k => f.sel[k]) : [], notify: f.notify }, { allowFail: true });
+  const j = await call('submit', { date: f.date, start: f.start, end: f.end, reason: f.reason.trim(), type: f.type || autoOtType(), empIds: team ? Object.keys(f.sel).filter(k => f.sel[k]) : [], notify: f.notify }, { allowFail: true });
   if (!j.results) { if (j.error) toast(j.error); return; }
   const okN = j.results.filter(r => r.ok).length;
   sheet(`<h3>${okN === j.results.length ? '✅ บันทึกเรียบร้อย' : okN ? '⚠️ บันทึกได้บางรายการ' : '❌ บันทึกไม่สำเร็จ'}</h3>
     ${j.results.map(r => `<div class="res"><div class="ic">${r.ok ? '✅' : '❌'}</div><div><b>${esc(r.name)}</b> ${r.req ? `<span class="pill ${esc(r.req.status)}">${esc(r.req.status)}</span>` : ''}
-      ${r.req ? `<small>${esc(r.req.id)} · ${thDate(r.req.date)} ${esc(r.req.start)}–${esc(r.req.end)} (${fmtH(r.req.hours)} ชม.)${r.req.dayType === 'วันหยุด' ? ' · OT วันหยุด' : ''}</small>` : ''}
+      ${r.req ? `<small>${esc(r.req.id)} · ${thDate(r.req.date)} ${esc(r.req.start)}–${esc(r.req.end)} (${fmtH(r.req.hours)} ชม.)${r.req.type ? ' · ' + esc(r.req.type) : r.req.dayType === 'วันหยุด' ? ' · OT วันหยุด' : ''}</small>` : ''}
       ${r.error ? `<small style="color:var(--bad)">${esc(r.error)}</small>` : ''}${r.warning ? `<small style="color:#8A5A12">⚠️ ${esc(r.warning)}</small>` : ''}${r.notice ? `<small>${esc(r.notice)}</small>` : ''}</div></div>`).join('')}
     <div class="btns"><button class="btn sec" onclick="closeSheet()">ปิด</button><button class="btn" onclick="go('my')">ดูประวัติ</button></div>`);
-  if (okN) { f.reason = ''; f.sel = {}; S.my.items = null; S.data.dash = null; S.data.search = null; viewReq(); if (isAppr()) refreshPending(true); }
+  if (okN) { f.reason = ''; f.sel = {}; f.type = ''; S.my.items = null; S.data.dash = null; S.data.search = null; viewReq(); if (isAppr()) refreshPending(true); }
 }
 
 /* ==================================================================
@@ -525,12 +608,14 @@ async function submitReq() {
  * ================================================================== */
 async function viewMy() {
   const v = $('#view');
+  if (S.my.kind === 'leave') return viewMyLeave();
   if (!S.my.items) { v.innerHTML = spin; const j = await call('myList', {}, { quiet: true }); S.my.items = j.items || []; if (S.tab !== 'my') return; }
   const m = S.my.month, inM = S.my.items.filter(r => r.date.startsWith(m));
   const sum = st => inM.filter(r => r.status === st).reduce((a, r) => a + r.hours, 0);
   const list = inM.filter(r => S.my.filter === 'all' || r.status === S.my.filter);
   v.innerHTML = `
-    <div class="monthnav" style="margin-top:14px"><button onclick="S.my.month=addMonth(S.my.month,-1);viewMy()" aria-label="เดือนก่อน">‹</button><b>${thMonth(m)}</b><button onclick="S.my.month=addMonth(S.my.month,1);viewMy()" aria-label="เดือนถัดไป">›</button></div>
+    ${mySeg()}
+    <div class="monthnav"><button onclick="S.my.month=addMonth(S.my.month,-1);viewMy()" aria-label="เดือนก่อน">‹</button><b>${thMonth(m)}</b><button onclick="S.my.month=addMonth(S.my.month,1);viewMy()" aria-label="เดือนถัดไป">›</button></div>
     <div class="stats">
       <div class="stat"><small><i class="dot" style="background:var(--ok)"></i>อนุมัติแล้ว</small><b>${fmtH(sum('อนุมัติ'))}<em>ชม.</em></b></div>
       <div class="stat"><small><i class="dot" style="background:var(--warn)"></i>รออนุมัติ</small><b>${fmtH(sum('รออนุมัติ'))}<em>ชม.</em></b></div>
@@ -540,6 +625,8 @@ async function viewMy() {
     ${list.length ? list.map(r => reqCard(r, 'my')).join('') : `<div class="empty"><span class="ic">🗓️</span>ไม่มีรายการในเดือนนี้<div style="margin-top:12px"><button class="btn sm" onclick="go('req')">ขอ OT</button></div></div>`}`;
 }
 function reqCard(r, mode) {
+  if (r.kind === 'leave') return leaveCard(r, mode);
+  if (r.kind === 'shift') return shiftCard(r, mode);
   const [, mm, dd] = r.date.split('-').map(Number);
   const sel = mode === 'pend' && S.pend.sel[r.id], hol = r.dayType === 'วันหยุด';
   return `<div class="req ${sel ? 'sel' : ''}" ${mode === 'pend' ? `onclick="togglePend(${jsq(r.id)},event)"` : ''}>
@@ -549,7 +636,7 @@ function reqCard(r, mode) {
       <div class="top"><span class="time">${esc(r.start)}–${esc(r.end)} · ${fmtH(r.hours)} ชม.</span><span class="pill ${esc(r.status)}">${esc(r.status)}</span></div>
       ${mode !== 'my' ? `<div class="who">${avatar(r.empId, r.name, 28)}<span>${esc(r.name)} <span class="muted" style="font-weight:400">${esc(r.empId)} · ${esc(r.dept)}</span></span></div>` : ''}
       <div class="reason">${esc(r.reason)}</div>
-      <div class="foot"><span>${esc(r.id)}</span>${r.shift ? `<span>· กะ ${esc(r.shift)}</span>` : ''}${hol ? '<span class="pill hol">OT วันหยุด</span>' : ''}
+      <div class="foot"><span>${esc(r.id)}</span>${r.shift ? `<span>· กะ ${esc(r.shift)}</span>` : ''}${r.type ? `<span class="pill ${r.type === (S.cfg.otTypes || [])[0] ? 'hol' : 'type'}">${esc(r.type)}</span>` : hol ? '<span class="pill hol">OT วันหยุด</span>' : ''}
         ${r.by && r.status !== 'รออนุมัติ' ? `<span>· ${r.status === 'ยกเลิก' ? 'ยกเลิกโดย' : 'โดย'} ${esc(r.by)}</span>` : ''}${r.note ? `<span>· ${esc(r.note)}</span>` : ''}</div>
       ${mode === 'my' && r.status === 'รออนุมัติ' ? `<div class="actions"><button class="btn sm ghost" onclick="askWithdraw(${jsq(r.id)})">ยกเลิกคำขอ</button></div>` : ''}
       ${mode === 'pend' ? `<div class="actions"><button class="btn sm sec" onclick="event.stopPropagation();askReject([${jsq(r.id)}])">ไม่อนุมัติ</button><button class="btn sm" onclick="event.stopPropagation();doDecide([${jsq(r.id)}],true)">อนุมัติ</button></div>` : ''}
@@ -562,7 +649,233 @@ function askWithdraw(id) {
 async function doWithdraw(id) {
   closeSheet();
   const j = await call('withdraw', { id });
-  if (j.ok) { toast('ยกเลิกคำขอแล้ว'); S.my.items = null; S.data.dash = null; viewMy(); if (isAppr()) refreshPending(true); }
+  if (j.ok && /^SC/i.test(id)) { toast('ยกเลิกคำขอแล้ว'); await loadShiftReqs(true); if (S.tab === 'ros') viewShiftChg(); if (isAppr()) refreshPending(true); return; }
+  if (j.ok) { toast('ยกเลิกคำขอแล้ว'); if (/^LV/i.test(id)) { S.lvCache = {}; loadLeaves(S.lv.year, true).then(() => render()); } else { S.my.items = null; render(); } S.data.dash = null; if (isAppr()) refreshPending(true); }
+}
+
+/* ==================================================================
+ *  การลา: สิทธิ์คงเหลือ + ยื่นลา (เต็มวัน/รายชั่วโมง) + แนบไฟล์
+ * ================================================================== */
+const HPD = () => (S.cfg && S.cfg.hoursPerDay) || 8;
+function fmtDays(d) {
+  const hpd = HPD(), neg = d < 0; d = Math.abs(d || 0);
+  let a = Math.floor(d + 1e-9), h = Math.round((d - a) * hpd * 100) / 100;
+  if (h >= hpd) { a++; h = 0; }
+  const s = (a ? a + ' วัน' : '') + (h ? (a ? ' ' : '') + fmtH(h) + ' ชม.' : '');
+  return (neg ? '-' : '') + (s || '0 วัน');
+}
+async function loadLeaves(year, force) {
+  if (S.lvCache[year] && !force) return S.lvCache[year];
+  const j = await call('myLeaves', { year }, { quiet: true, allowFail: true });
+  if (j.ok) { S.lvCache[year] = j; if (year === today().slice(0, 4)) S.leave = j.balance; }
+  return S.lvCache[year];
+}
+function lvType() { return (S.leave || []).find(x => x.code === S.lv.f.type) || null; }
+/** คำนวณในเครื่องจากตารางกะที่โหลดมาแล้ว (ทันที) — ถ้าเกินช่วงข้อมูลกะ ให้เซิร์ฟเวอร์คำนวณ */
+function lvCalcLocal() {
+  const f = S.lv.f, c = S.cfg, hpd = HPD(), t = lvType();
+  if (!t) return { error: 'กรุณาเลือกประเภทการลา' };
+  if (!f.from) return { error: 'กรุณาเลือกวันที่' };
+  if (f.mode === 'hour') {
+    if (!f.start || !f.end) return { error: 'กรุณาระบุเวลา' };
+    const s = S.myShifts[f.from];
+    if (!s) return { remote: true };
+    if (s.off) return { error: thDate(f.from) + ' เป็นวันหยุดของคุณ' };
+    let a = toMin(f.start), b = toMin(f.end); if (b <= a) b += 1440;
+    let mins = b - a; const br = c.leaveBreak;
+    if (br) mins -= Math.max(0, Math.min(b, toMin(br[1])) - Math.max(a, toMin(br[0])));
+    const hours = Math.round(mins / 60 * 100) / 100;
+    if (hours <= 0) return { error: 'จำนวนชั่วโมงต้องมากกว่า 0' };
+    if (hours > hpd) return { error: 'ลารายชั่วโมงได้ไม่เกิน ' + hpd + ' ชม. (มากกว่านี้ให้ลาเต็มวัน)' };
+    return { days: hours / hpd, hours, n: 1 };
+  }
+  const to = f.to || f.from;
+  if (to < f.from) return { error: 'วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่ม' };
+  let n = 0;
+  for (let x = f.from, i = 0; x <= to && i < 400; x = addDays(x, 1), i++) { const s = S.myShifts[x]; if (!s) return { remote: true }; if (!s.off) n++; }
+  if (!n) return { error: 'ช่วงที่เลือกเป็นวันหยุดทั้งหมด ไม่ต้องยื่นลา' };
+  return { days: n, hours: n * hpd, n };
+}
+let lvTimer = 0;
+function lvCalc() {
+  const r = lvCalcLocal(), f = S.lv.f;
+  if (!r.remote) return r;
+  const key = JSON.stringify([f.type, f.mode, f.from, f.to, f.start, f.end]);
+  const sv = S.lv.server;
+  if (sv && sv.key === key) return sv.res.ok ? { days: sv.res.days, hours: sv.res.hours, n: sv.res.workDays } : { error: sv.res.error };
+  clearTimeout(lvTimer);
+  lvTimer = setTimeout(async () => {
+    const j = await call('leaveCalc', { type: f.type, mode: f.mode, from: f.from, to: f.to, start: f.start, end: f.end }, { quiet: true, allowFail: true });
+    S.lv.server = { key, res: j };
+    if (S.tab === 'leave' && !userBusy()) viewLeave();
+  }, 300);
+  return { loading: true };
+}
+function halfDay(which) {
+  const s = S.myShifts[S.lv.f.from], br = S.cfg.leaveBreak || ['12:00', '13:00'];
+  const st = s && !s.off && s.start ? s.start : '08:00', en = s && !s.off && s.end ? s.end : '17:00';
+  const a = toMin(st); let b = toMin(en); if (b <= a) b += 1440;
+  let b0 = toMin(br[0]), b1 = toMin(br[1]); if (b0 < a) { b0 += 1440; b1 += 1440; }
+  if (a < b0 && b1 < b) return which === 'am' ? [st, br[0]] : [br[1], en];   // เวลาพักอยู่ในกะ
+  const mid = fromMin(a + Math.round((b - a) / 2 / 30) * 30);                  // ไม่มีพักในกะ → แบ่งครึ่งกะ
+  return which === 'am' ? [st, mid] : [mid, en];
+}
+function viewLeave() {
+  const v = $('#view'), L = S.lv, f = L.f, c = S.cfg, t = today(), bal = S.leave || [];
+  if (!bal.length) { v.innerHTML = '<div class="empty" style="margin-top:14px"><span class="ic">🗂️</span>ยังไม่มีประเภทการลาสำหรับตำแหน่งของคุณ<br><small>แจ้ง HR ให้ตั้งค่าในแท็บ LeaveTypes</small></div>'; return; }
+  if (!bal.find(x => x.code === f.type)) f.type = bal[0].code;
+  const ty = lvType();
+  if (!ty.hourly && f.mode === 'hour') f.mode = 'day';
+  if (f.mode === 'hour' && (!f.start || !f.end)) [f.start, f.end] = halfDay('am');
+  const calc = lvCalc();
+  const remain = ty.remain === null || ty.remain === undefined ? null : ty.remain;
+  const over = calc.days && remain !== null && calc.days > remain + 1e-9;
+  const yr = S.lvCache[t.slice(0, 4)];
+  const list = yr ? yr.items : null;
+  const minD = addDays(t, -(c.leaveBack || 60)), maxD = addDays(t, c.leaveAhead || 365);
+  let n = 1;
+  v.innerHTML = `
+    <div class="card" style="margin-top:14px"><h2>สิทธิ์การลา ปี ${+t.slice(0, 4) + 543}</h2>
+      <div class="bal">${bal.map(b => { const q = b.quota, tot = q || Math.max(b.used + b.pending, 1);
+        return `<button class="${b.code === f.type ? 'on' : ''}" onclick="lvSet('type',${jsq(b.code)})">
+          <span class="nm">${esc(b.name)}${b.paid ? '' : ' <span class="pill unpaid" style="font-size:11px;padding:1px 6px">ไม่รับค่าจ้าง</span>'}</span>
+          ${q === null || q === undefined ? `<span class="big">${fmtDays(b.used)}<em>ใช้ไป</em></span><span class="meta">ไม่กำหนดสิทธิ์${b.pending ? ' · รอ ' + fmtDays(b.pending) : ''}</span>`
+            : `<span class="big ${b.remain < 0 ? 'neg' : ''}">${fmtDays(b.remain)}<em>คงเหลือ</em></span><span class="meta">ใช้ ${fmtDays(b.used)}${b.pending ? ' · รอ ' + fmtDays(b.pending) : ''} / สิทธิ์ ${fmtDays(q)}</span>
+            <span class="bar"><i style="width:${Math.min(100, b.used / tot * 100)}%;background:var(--accent)"></i><i style="width:${Math.min(100, b.pending / tot * 100)}%;background:var(--warn)"></i></span>`}
+        </button>`; }).join('')}</div></div>
+
+    <div class="card"><h2><span class="n">${n++}</span>ประเภทการลา</h2>
+      <div class="chips" style="margin-top:0">${bal.map(b => `<button class="chip ${b.code === f.type ? 'on' : ''}" onclick="lvSet('type',${jsq(b.code)})">${esc(b.name)}</button>`).join('')}</div>
+      ${!ty.paid ? '<div class="warn-line">ประเภทนี้ไม่ได้รับค่าจ้าง</div>' : ''}</div>
+
+    <div class="card"><h2><span class="n">${n++}</span>วันที่ลา</h2>
+      ${ty.hourly ? `<div class="seg" style="margin-bottom:12px"><button class="${f.mode === 'day' ? 'on' : ''}" onclick="lvSet('mode','day')">เต็มวัน</button><button class="${f.mode === 'hour' ? 'on' : ''}" onclick="lvSet('mode','hour')">รายชั่วโมง</button></div>` : ''}
+      ${f.mode === 'day' ? `<div class="grid2">
+          <div><label class="lbl">ตั้งแต่</label><input type="date" class="inp" value="${f.from}" min="${minD}" max="${maxD}" onchange="lvSetFrom(this.value)"></div>
+          <div><label class="lbl">ถึง</label><input type="date" class="inp" value="${f.to || f.from}" min="${f.from}" max="${maxD}" onchange="lvSet('to',this.value)"></div></div>
+        <div class="chips">${[['พรุ่งนี้', addDays(t, 1)], ['วันนี้', t]].map(([l, d]) => `<button class="chip ${f.from === d && (f.to || f.from) === d ? 'on' : ''}" onclick="lvSetFrom('${d}')">${l}</button>`).join('')}
+          ${[2, 3, 5].map(k => `<button class="chip" onclick="lvSet('to','${addDays(f.from, k - 1)}')">${k} วัน</button>`).join('')}</div>`
+      : `<label class="lbl">วันที่</label><input type="date" class="inp" value="${f.from}" min="${minD}" max="${maxD}" onchange="lvSetFrom(this.value)">
+        <div class="grid2" style="margin-top:10px"><div><label class="lbl">เริ่ม</label><input type="time" class="inp" value="${f.start}" onchange="lvSet('start',this.value)"></div>
+          <div><label class="lbl">สิ้นสุด</label><input type="time" class="inp" value="${f.end}" onchange="lvSet('end',this.value)"></div></div>
+        <div class="chips">${[['ครึ่งแรก', 'am'], ['ครึ่งหลัง', 'pm']].map(([l, k]) => { const [a, b] = halfDay(k); return `<button class="chip ${f.start === a && f.end === b ? 'on' : ''}" onclick="lvHalf('${k}')">${l} ${a}–${b}</button>`; }).join('')}</div>
+        ${c.leaveBreak ? `<p class="muted" style="margin:8px 2px 0">ไม่นับเวลาพัก ${esc(c.leaveBreak[0])}–${esc(c.leaveBreak[1])} · ${HPD()} ชม. = 1 วัน</p>` : ''}`}
+      ${S.myShifts[f.from] ? `<div class="muted" style="margin-top:8px">${thDate(f.from)} · ${S.myShifts[f.from].off ? 'วันหยุด' : 'กะ ' + shiftText(S.myShifts[f.from])}</div>` : ''}
+      <div class="hours ${calc.error || over ? 'err' : ''}">${calc.loading ? '<span>กำลังคำนวณ…</span>' : calc.error ? `<span>${esc(calc.error)}</span>`
+        : `<b>${fmtDays(calc.days)}</b><span>${f.mode === 'hour' ? fmtH(calc.hours) + ' ชม.' : calc.n + ' วันทำงาน (ไม่นับวันหยุดตามกะ)'}${over ? ' · เกินสิทธิ์คงเหลือ ' + fmtDays(remain) : ''}</span>`}</div>
+    </div>
+
+    <div class="card"><h2><span class="n">${n++}</span>เหตุผล</h2>
+      <textarea class="inp" maxlength="500" placeholder="${ty.code === 'S' ? 'เช่น มีไข้ ไปพบแพทย์' : 'ระบุเหตุผลการลา'}" oninput="S.lv.f.reason=this.value">${esc(f.reason)}</textarea></div>
+
+    ${ty.attach ? `<div class="card"><h2><span class="n">${n++}</span>${/ป่วย/.test(ty.name) ? 'ใบรับรองแพทย์' : 'ไฟล์แนบ'} <span class="muted" style="font-weight:400">(ไม่บังคับ)</span></h2>
+      ${f.file ? `<div class="filebox">${/^image/.test(f.file.mime) ? `<img src="data:${f.file.mime};base64,${f.file.data}" alt="">` : '<span style="font-size:28px">📄</span>'}<span class="fn">${esc(f.file.name)}<br><small class="muted">${Math.round(f.file.data.length * 0.75 / 1024)} KB</small></span><button class="btn sm ghost" onclick="S.lv.f.file=null;viewLeave()">ลบ</button></div>`
+        : `<label class="filebox" style="cursor:pointer"><span style="font-size:26px">📎</span><span class="fn">แตะเพื่อถ่ายรูป / เลือกรูป หรือ PDF<br><small class="muted">รูปจะย่อขนาดอัตโนมัติ · PDF ไม่เกิน 4 MB</small></span><input type="file" accept="image/*,application/pdf" style="display:none" onchange="lvPickFile(this)"></label>`}</div>` : ''}
+
+    <div class="submitbar"><button class="btn" ${calc.error || calc.loading ? 'disabled' : ''} onclick="submitLeave()">ส่งคำขอลา${calc.days ? ' · ' + fmtDays(calc.days) : ''}</button></div>
+
+    <h3 style="margin:18px 4px 10px;font-size:16px">คำขอลาของฉัน ปีนี้</h3>
+    ${list === null ? spin : list.length ? list.slice(0, 30).map(r => leaveCard(r, 'my')).join('') + (list.length > 30 ? `<button class="btn sec" onclick="S.my.kind='leave';go('my')">ดูทั้งหมด (${list.length})</button>` : '') : '<div class="empty"><span class="ic">🌴</span>ยังไม่มีการลาในปีนี้</div>'}`;
+  if (list === null) loadLeaves(t.slice(0, 4)).then(() => { if (S.tab === 'leave' && !userBusy()) viewLeave(); });
+}
+function lvSet(k, val) { S.lv.f[k] = val; if (k === 'mode' && val === 'hour') { [S.lv.f.start, S.lv.f.end] = halfDay('am'); } viewLeave(); }
+function lvSetFrom(d) { const f = S.lv.f; const span = f.to && f.to > f.from ? Math.round((Date.parse(f.to) - Date.parse(f.from)) / 864e5) : 0; f.from = d; f.to = addDays(d, span); viewLeave(); }
+function lvHalf(k) { [S.lv.f.start, S.lv.f.end] = halfDay(k); viewLeave(); }
+function compressImage(file, max) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      let q = 0.82, out = c.toDataURL('image/jpeg', q);
+      while (out.length > 1.4e6 && q > 0.4) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
+      resolve(out.split(',')[1]);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('เปิดไฟล์รูปไม่ได้ (ลองถ่ายรูปใหม่ หรือแปลงเป็น JPG)')); };
+    img.src = url;
+  });
+}
+async function lvPickFile(input) {
+  const file = input.files && input.files[0]; if (!file) return;
+  try {
+    if (file.type === 'application/pdf') {
+      if (file.size > 4 * 1024 * 1024) return toast('PDF ใหญ่เกิน 4 MB');
+      const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
+      S.lv.f.file = { name: file.name, mime: 'application/pdf', data };
+    } else {
+      loading(true);
+      const data = await compressImage(file, 1600);
+      S.lv.f.file = { name: (file.name || 'photo').replace(/\.\w+$/, '') + '.jpg', mime: 'image/jpeg', data };
+    }
+  } catch (e) { toast(e.message); } finally { loading(false); }
+  viewLeave();
+}
+async function submitLeave() {
+  const f = S.lv.f, ty = lvType();
+  if (!ty) return;
+  const j = await call('submitLeave', { type: f.type, mode: f.mode, from: f.from, to: f.mode === 'day' ? (f.to || f.from) : f.from, start: f.start, end: f.end, reason: f.reason.trim(), file: ty.attach ? f.file : null }, { allowFail: true });
+  if (!j.ok) return sheet(`<h3>❌ ส่งคำขอลาไม่สำเร็จ</h3><p style="color:var(--bad)">${esc(j.error || 'เกิดข้อผิดพลาด')}</p><div class="btns"><button class="btn sec" onclick="closeSheet()">ปิด</button></div>`);
+  const r = j.req;
+  sheet(`<h3>✅ ส่งคำขอลาแล้ว</h3><div class="res"><div class="ic">🗓️</div><div><b>${esc(r.typeName)}</b> <span class="pill ${esc(r.status)}">${esc(r.status)}</span>
+    <small>${esc(r.id)} · ${leaveWhen(r)} · ${fmtDays(r.days)}</small>${j.warning ? `<small style="color:#8A5A12">⚠️ ${esc(j.warning)}</small>` : ''}${j.notice ? `<small>${esc(j.notice)}</small>` : ''}</div></div>
+    <div class="btns"><button class="btn" onclick="closeSheet()">ตกลง</button></div>`);
+  Object.assign(f, { reason: '', file: null }); S.lv.server = null; S.lvCache = {};
+  await loadLeaves(today().slice(0, 4), true);
+  if (S.tab === 'leave') viewLeave();
+  if (isAppr()) refreshPending(true);
+}
+function leaveWhen(r) {
+  return r.mode === 'รายชั่วโมง' ? thDate(r.from) + ' ' + esc(r.start) + '–' + esc(r.end) : r.from === r.to ? thDate(r.from) : thShort(r.from) + ' – ' + thDate(r.to);
+}
+function leaveCard(r, mode) {
+  const [, mm, dd] = r.from.split('-').map(Number);
+  const sel = mode === 'pend' && S.pend.sel[r.id];
+  const when = r.mode === 'รายชั่วโมง' ? `${esc(r.start)}–${esc(r.end)} · ${fmtH(r.hours)} ชม.` : (r.from === r.to ? 'ทั้งวัน' : 'ถึง ' + thShort(r.to)) + ' · ' + fmtDays(r.days);
+  return `<div class="req ${sel ? 'sel' : ''}" ${mode === 'pend' ? `onclick="togglePend(${jsq(r.id)},event)"` : ''}>
+    ${mode === 'pend' ? `<input type="checkbox" ${sel ? 'checked' : ''} style="margin-top:14px" tabindex="-1" aria-label="เลือก">` : ''}
+    <div class="date lv"><small>${TH_D[dow(r.from)]}</small><b>${dd}</b><small>${TH_M[mm - 1]}</small></div>
+    <div class="body">
+      <div class="top"><span class="time">${esc(r.typeName)}</span><span class="pill ${esc(r.status)}">${esc(r.status)}</span></div>
+      <div class="sub2">${when}${r.paid ? '' : ' <span class="pill unpaid">ไม่ได้รับค่าจ้าง</span>'}</div>
+      ${mode !== 'my' ? `<div class="who">${avatar(r.empId, r.name, 28)}<span>${esc(r.name)} <span class="muted" style="font-weight:400">${esc(r.empId)} · ${esc(r.dept)}</span></span></div>` : ''}
+      <div class="reason">${esc(r.reason)}</div>
+      <div class="foot"><span>${esc(r.id)}</span>${r.hasFile ? `<button class="linkbtn" onclick="event.stopPropagation();viewAttach(${jsq(r.id)})">📎 ดูไฟล์แนบ</button>` : ''}
+        ${r.by && r.status !== 'รออนุมัติ' ? `<span>· ${r.status === 'ยกเลิก' ? 'ยกเลิกโดย' : 'โดย'} ${esc(r.by)}</span>` : ''}${r.note ? `<span>· ${esc(r.note)}</span>` : ''}</div>
+      ${mode === 'my' && r.status === 'รออนุมัติ' ? `<div class="actions"><button class="btn sm ghost" onclick="askWithdraw(${jsq(r.id)})">ยกเลิกคำขอ</button></div>` : ''}
+      ${mode === 'pend' ? `<div class="actions"><button class="btn sm sec" onclick="event.stopPropagation();askReject([${jsq(r.id)}])">ไม่อนุมัติ</button><button class="btn sm" onclick="event.stopPropagation();doDecide([${jsq(r.id)}],true)">อนุมัติ</button></div>` : ''}
+    </div></div>`;
+}
+async function viewAttach(id) {
+  const j = await call('attachment', { id });
+  if (!j.ok) return;
+  if (/^image\//.test(j.mime)) return sheet(`<h3>ไฟล์แนบ ${esc(id)}</h3><img src="data:${esc(j.mime)};base64,${j.data}" alt="ไฟล์แนบ" style="width:100%;border-radius:12px"><div class="btns"><button class="btn sec" onclick="closeSheet()">ปิด</button></div>`);
+  const bin = atob(j.data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([u8], { type: j.mime }));
+  sheet(`<h3>ไฟล์แนบ ${esc(id)}</h3><p style="margin:0 0 12px;color:var(--ink2)">📄 ${esc(j.name)}</p>
+    <a class="btn" style="display:grid;place-items:center;text-decoration:none" href="${url}" target="_blank" download="${esc(j.name)}">เปิด / ดาวน์โหลด PDF</a><div class="btns"><button class="btn sec" onclick="closeSheet()">ปิด</button></div>`);
+}
+/* ประวัติ: สลับ OT / ลา */
+function mySeg() {
+  return `<div class="card" style="padding:10px;margin-top:14px"><div class="seg"><button class="${S.my.kind === 'ot' ? 'on' : ''}" onclick="S.my.kind='ot';viewMy()">OT</button><button class="${S.my.kind === 'leave' ? 'on' : ''}" onclick="S.my.kind='leave';viewMy()">การลา</button></div></div>`;
+}
+async function viewMyLeave() {
+  const v = $('#view'), m = S.my.month, y = m.slice(0, 4);
+  const data = S.lvCache[y];
+  if (!data) { v.innerHTML = mySeg() + spin; await loadLeaves(y); if (S.tab === 'my' && S.my.kind === 'leave') viewMyLeave(); return; }
+  const inM = data.items.filter(r => r.from.startsWith(m) || r.to.startsWith(m) || (r.from < m && r.to > m));
+  const sum = st => inM.filter(r => r.status === st).reduce((a, r) => a + r.days, 0);
+  const list = inM.filter(r => S.my.filter === 'all' || r.status === S.my.filter);
+  v.innerHTML = `${mySeg()}
+    <div class="monthnav"><button onclick="S.my.month=addMonth(S.my.month,-1);viewMy()" aria-label="เดือนก่อน">‹</button><b>${thMonth(m)}</b><button onclick="S.my.month=addMonth(S.my.month,1);viewMy()" aria-label="เดือนถัดไป">›</button></div>
+    <div class="stats">
+      <div class="stat"><small><i class="dot" style="background:var(--ok)"></i>ลาที่อนุมัติ</small><b>${fmtDays(sum('อนุมัติ'))}</b></div>
+      <div class="stat"><small><i class="dot" style="background:var(--warn)"></i>รออนุมัติ</small><b>${fmtDays(sum('รออนุมัติ'))}</b></div>
+    </div>
+    <div class="card" style="padding:12px 14px"><b style="font-size:14.5px">ทั้งปี ${+y + 543}</b>${data.balance.map(b => `<div style="display:flex;justify-content:space-between;font-size:14px;margin-top:5px"><span>${esc(b.name)}</span><span style="font-variant-numeric:tabular-nums">ใช้ ${fmtDays(b.used)}${b.quota === null || b.quota === undefined ? '' : ' / ' + fmtDays(b.quota)}</span></div>`).join('')}</div>
+    <div class="filters">${[['all', 'ทั้งหมด'], ['รออนุมัติ'], ['อนุมัติ'], ['ไม่อนุมัติ'], ['ยกเลิก']].map(([k, l]) => `<button class="chip ${S.my.filter === k ? 'on' : ''}" onclick="S.my.filter=${jsq(k)};viewMy()">${l || k}</button>`).join('')}</div>
+    ${list.length ? list.map(r => leaveCard(r, 'my')).join('') : `<div class="empty"><span class="ic">🌴</span>ไม่มีการลาในเดือนนี้<div style="margin-top:12px"><button class="btn sm" onclick="go('leave')">ขอลา</button></div></div>`}`;
 }
 
 /* ==================================================================
@@ -570,32 +883,141 @@ async function doWithdraw(id) {
  * ================================================================== */
 async function viewRos() {
   const v = $('#view'), R = S.ros;
+  if (R.view === 'chg') return viewShiftChg();
   if (!R.data || R.data.key !== R.start + R.scope + R.dept) {
-    v.innerHTML = spin;
+    v.innerHTML = rosSeg() + spin;
     const j = await call('roster', { start: R.start, scope: R.scope, dept: R.dept }, { quiet: true });
     if (!j.ok) { v.innerHTML = '<div class="empty">' + esc(j.error || 'โหลดไม่ได้') + '</div>'; return; }
     R.data = Object.assign(j, { key: R.start + R.scope + R.dept });
-    if (S.tab !== 'ros') return;
+    if (S.tab !== 'ros' || R.view === 'chg') return;
   }
   const d = R.data, t = today();
   const used = {}; d.rows.forEach(r => r.cells.forEach(c => { used[c.code] = c; }));
   const legend = Object.values(used).sort((a, b) => a.off - b.off || String(a.start).localeCompare(String(b.start))).map(s => `<span>${codeChip(s)} ${esc(s.code)} · ${s.off ? 'วันหยุด' : esc(s.name) + ' ' + esc(s.start) + '–' + esc(s.end)}</span>`).join('');
   const weekLabel = thShort(d.days[0]) + ' – ' + thShort(d.days[6]) + ' ' + (Number(d.days[6].slice(0, 4)) + 543);
   const self = R.scope === 'me' && d.rows[0];
-  v.innerHTML = `
-    ${isAppr() ? `<div class="card" style="padding:10px;margin-top:14px"><div class="seg">
+  v.innerHTML = rosSeg() + `
+    ${isAppr() ? `<div class="card" style="padding:10px"><div class="seg">
       <button class="${R.scope === 'me' ? 'on' : ''}" onclick="S.ros.scope='me';viewRos()">ของฉัน</button>
       <button class="${R.scope === 'team' ? 'on' : ''}" onclick="S.ros.scope='team';viewRos()">${isAdmin() ? 'ทุกคน' : 'ทีมของฉัน'}</button></div>
       ${R.scope === 'team' && isAdmin() ? `<select class="inp" style="margin-top:10px" onchange="S.ros.dept=this.value;viewRos()" aria-label="แผนก"><option value="">ทุกแผนก</option>${S.depts.map(x => `<option value="${esc(x.id)}" ${R.dept === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}</div>` : ''}
-    <div class="monthnav" style="${isAppr() ? '' : 'margin-top:14px'}"><button onclick="S.ros.start=addDays(S.ros.start,-7);viewRos()" aria-label="สัปดาห์ก่อน">‹</button>
+    <div class="monthnav"><button onclick="S.ros.start=addDays(S.ros.start,-7);viewRos()" aria-label="สัปดาห์ก่อน">‹</button>
       <b>${weekLabel}${d.days.includes(t) ? '' : `<br><small style="font-weight:500;color:var(--accent);cursor:pointer" onclick="S.ros.start=monday(today());viewRos()">กลับสัปดาห์นี้</small>`}</b>
       <button onclick="S.ros.start=addDays(S.ros.start,7);viewRos()" aria-label="สัปดาห์ถัดไป">›</button></div>
     ${self ? `<div class="card daylist">${d.days.map((day, i) => { const s = self.cells[i]; return `<div class="d ${day === t ? 'today' : ''}">
-        <div class="w">${TH_D[dow(day)]} ${thShort(day)}${day === t ? '<br><small>วันนี้</small>' : ''}</div>${codeChip(s)}<div>${shiftText(s)}</div></div>`; }).join('')}</div>`
+        <div class="w">${TH_D[dow(day)]} ${thShort(day)}${day === t ? '<br><small>วันนี้</small>' : ''}</div>${codeChip(s)}<div>${shiftText(s)}</div>${day >= addDays(t, -(S.cfg.shiftBack || 7)) ? `<button class="chg" onclick="openShiftChg('${day}')">เปลี่ยน</button>` : ''}</div>`; }).join('')}</div>`
     : `<div class="card" style="padding:10px 8px">${d.rows.length ? `<table class="rgrid"><thead><tr><th>พนักงาน</th>${d.days.map(day => `<th class="${day === t ? 'today' : ''}">${TH_D[dow(day)]}<br>${Number(day.slice(8))}</th>`).join('')}</tr></thead>
         <tbody>${d.rows.map(r => `<tr><td>${esc(r.name)}<small>${esc(r.dept)}</small></td>${r.cells.map(s => `<td>${codeChip(s)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<div class="empty">ไม่มีพนักงานในขอบเขตนี้</div>'}</div>`}
     <div class="card"><h2>ความหมายรหัสกะ</h2><div class="legend" style="margin:0;flex-direction:column;gap:8px">${legend}</div>
-      <p class="muted" style="margin:10px 0 0">ตารางกะแก้ไขโดย Admin/HR ในแท็บ "ตารางกะ ปปปป-ดด" หรือ ShiftRoster ของ Google Sheet</p></div>`;
+      <p class="muted" style="margin:10px 0 0">ต้องการเปลี่ยนกะ? กด "ขอเปลี่ยน/สลับกะ" ด้านบน — อนุมัติแล้วตารางกะจะอัปเดตให้เอง</p></div>`;
+}
+
+/* ==================================================================
+ *  ขอเปลี่ยนกะ / สลับกะกับเพื่อน
+ * ================================================================== */
+const SCV = { date: '', mode: 'change', code: '', peerId: '', reason: '', peers: null, data: null };
+async function loadShiftReqs(force) {
+  if (SCV.data && !force) return SCV.data;
+  const j = await call('myShiftReqs', {}, { quiet: true, allowFail: true });
+  if (j.ok) { SCV.data = j; S.peerCount = j.toMe.length; updateNav(); }
+  return SCV.data;
+}
+async function loadPeers(date) {
+  const j = await call('peers', { date }, { quiet: true, allowFail: true });
+  if (j.ok && SCV.date === date) { SCV.peers = j; if (S.tab === 'ros' && S.ros.view === 'chg' && !userBusy()) viewShiftChg(); }
+}
+function rosSeg() {
+  const n = S.peerCount || 0;
+  return `<div class="card" style="padding:10px;margin-top:14px"><div class="seg"><button class="${S.ros.view !== 'chg' ? 'on' : ''}" onclick="S.ros.view='grid';viewRos()">ตารางกะ</button>
+    <button class="${S.ros.view === 'chg' ? 'on' : ''}" onclick="openShiftChg()">ขอเปลี่ยน/สลับกะ${n ? ` <span class="pill" style="background:#7C3AED;color:#fff">${n}</span>` : ''}</button></div></div>`;
+}
+function openShiftChg(date) {
+  S.ros.view = 'chg';
+  if (date) scSetDate(date, true);
+  viewRos();
+}
+function scSetDate(d, quiet) { SCV.date = d; SCV.code = ''; SCV.peerId = ''; SCV.peers = null; if (!quiet) viewShiftChg(); }
+function viewShiftChg() {
+  const v = $('#view'), c = S.cfg, t = today();
+  if (!SCV.date) SCV.date = addDays(t, 1);
+  const data = SCV.data;
+  if (!data) loadShiftReqs().then(() => { if (S.tab === 'ros' && S.ros.view === 'chg' && !userBusy()) viewShiftChg(); });
+  if (SCV.mode === 'swap' && (!SCV.peers || SCV.peers.date !== SCV.date)) loadPeers(SCV.date);
+  const cur = S.myShifts[SCV.date] || (SCV.peers && SCV.peers.date === SCV.date ? SCV.peers.mine : null);
+  if (!cur && SCV.mode === 'change' && !SCV.peers) loadPeers(SCV.date);
+  const peer = SCV.peers && SCV.peers.items.find(p => p.empId === SCV.peerId);
+  const newS = SCV.mode === 'swap' ? (peer ? peer.shift : null) : S.shiftList.find(s => s.code === SCV.code);
+  const same = newS && cur && newS.code === cur.code;
+  const canSend = newS && !same && SCV.reason.trim() && (SCV.mode === 'change' || peer);
+  const toMe = data ? data.toMe : [], mine = data ? data.items.filter(r => !toMe.find(x => x.id === r.id)) : null;
+  let n = 1;
+  v.innerHTML = rosSeg() + `
+    ${toMe.length ? `<h3 style="margin:4px 4px 10px;font-size:16px">🔁 เพื่อนขอสลับกะกับคุณ</h3>${toMe.map(r => shiftCard(r, 'peer')).join('')}` : ''}
+    <div class="card"><h2><span class="n">${n++}</span>วันที่ต้องการเปลี่ยน</h2>
+      <input type="date" class="inp" value="${SCV.date}" min="${addDays(t, -(c.shiftBack || 7))}" max="${addDays(t, c.shiftAhead || 60)}" onchange="scSetDate(this.value)">
+      <div class="chips">${[['พรุ่งนี้', addDays(t, 1)], ['มะรืน', addDays(t, 2)], ['วันนี้', t]].map(([l, d]) => `<button class="chip ${SCV.date === d ? 'on' : ''}" onclick="scSetDate('${d}')">${l}</button>`).join('')}</div>
+      <div class="shiftbox ${cur && cur.off ? 'hol' : ''}">${cur ? codeChip(cur) : ''}<div><b>${thDate(SCV.date)}</b><br>${cur ? 'กะปัจจุบัน: ' + (cur.off ? 'วันหยุด' : shiftText(cur)) : 'กำลังโหลดกะ…'}</div></div></div>
+
+    <div class="card"><h2><span class="n">${n++}</span>ต้องการ</h2>
+      <div class="seg"><button class="${SCV.mode === 'change' ? 'on' : ''}" onclick="SCV.mode='change';viewShiftChg()">เปลี่ยนเป็นกะอื่น</button><button class="${SCV.mode === 'swap' ? 'on' : ''}" onclick="SCV.mode='swap';viewShiftChg()">สลับกับเพื่อน</button></div>
+      ${SCV.mode === 'change' ? `<label class="lbl" style="margin-top:12px">เลือกกะใหม่</label>
+        <div class="team-list" style="max-height:none">${S.shiftList.map(s => { const dis = cur && s.code === cur.code;
+          return `<label class="member" style="${dis ? 'opacity:.45' : ''}"><input type="radio" name="scc" ${SCV.code === s.code ? 'checked' : ''} ${dis ? 'disabled' : ''} onchange="SCV.code=${jsq(s.code)};viewShiftChg()">${codeChip(s)}<div class="meta">${esc(s.code)}<small>${s.off ? 'วันหยุด' : esc(s.name) + ' ' + esc(s.start) + '–' + esc(s.end)}${dis ? ' · กะปัจจุบัน' : ''}</small></div></label>`; }).join('')}</div>`
+      : `<label class="lbl" style="margin-top:12px">เลือกเพื่อนร่วมแผนก (เห็นกะของวันนั้น)</label>
+        ${!SCV.peers ? spin : SCV.peers.items.length ? `<div class="team-list">${SCV.peers.items.map(p => { const dis = cur && p.shift.code === cur.code;
+          return `<label class="member" style="${dis ? 'opacity:.45' : ''}"><input type="radio" name="scp" ${SCV.peerId === p.empId ? 'checked' : ''} ${dis ? 'disabled' : ''} onchange="SCV.peerId=${jsq(p.empId)};viewShiftChg()">${avatar(p.empId, p.name, 36)}
+            <div class="meta">${esc(p.name)}<small>${esc(p.empId)} · ${p.shift.off ? 'วันหยุด' : esc(p.shift.name) + (p.shift.start ? ' ' + esc(p.shift.start) + '–' + esc(p.shift.end) : '')}${dis ? ' · กะเดียวกับคุณ' : ''}</small></div>${codeChip(p.shift)}</label>`; }).join('')}</div>`
+          : '<div class="empty" style="padding:16px">ไม่มีเพื่อนร่วมแผนก</div>'}
+        ${c.swapConsent ? '<p class="muted" style="margin:8px 2px 0">เพื่อนต้องกด "ตกลงสลับ" ก่อน แล้วระบบจะส่งให้หัวหน้าอนุมัติ</p>' : ''}`}
+      ${newS && cur ? (same ? '<div class="warn-line">กะใหม่เหมือนกะเดิม</div>' : `<div class="scsum"><div><span class="who2">คุณ</span>${codeChip(cur)}<span class="ar">→</span>${codeChip(newS)}<small>${newS.off ? 'วันหยุด' : esc(newS.name) + (newS.start ? ' ' + esc(newS.start) + '–' + esc(newS.end) : '')}</small></div>
+        ${peer ? `<div><span class="who2">${esc(peer.name.split(' ')[0])}</span>${codeChip(newS)}<span class="ar">→</span>${codeChip(cur)}<small>${cur.off ? 'วันหยุด' : esc(cur.name) + (cur.start ? ' ' + esc(cur.start) + '–' + esc(cur.end) : '')}</small></div>` : ''}</div>`) : ''}</div>
+
+    <div class="card"><h2><span class="n">${n++}</span>เหตุผล</h2>
+      <textarea class="inp" maxlength="300" placeholder="เช่น ติดธุระช่วงเช้า / เรียนต่อวันเสาร์" oninput="SCV.reason=this.value;const b=$('#scBtn');if(b)b.disabled=!(${newS && !same && (SCV.mode === 'change' || !!peer) ? 'true' : 'false'}&&this.value.trim())">${esc(SCV.reason)}</textarea></div>
+
+    <div class="submitbar"><button id="scBtn" class="btn" ${canSend ? '' : 'disabled'} onclick="submitShiftChg()">${SCV.mode === 'swap' ? 'ส่งคำขอสลับกะ' : 'ส่งคำขอเปลี่ยนกะ'}</button></div>
+
+    <h3 style="margin:18px 4px 10px;font-size:16px">คำขอเปลี่ยนกะของฉัน</h3>
+    ${mine === null ? spin : mine.length ? mine.map(r => shiftCard(r, 'my')).join('') : '<div class="empty"><span class="ic">🔁</span>ยังไม่มีคำขอเปลี่ยนกะ</div>'}`;
+  if (SCV.peers) ensurePhotos(SCV.peers.items.map(p => p.empId));
+}
+async function submitShiftChg() {
+  const j = await call('submitShift', { mode: SCV.mode, date: SCV.date, code: SCV.code, peerId: SCV.peerId, reason: SCV.reason.trim() }, { allowFail: true });
+  if (!j.ok) return sheet(`<h3>❌ ส่งคำขอไม่สำเร็จ</h3><p style="color:var(--bad)">${esc(j.error || 'เกิดข้อผิดพลาด')}</p><div class="btns"><button class="btn sec" onclick="closeSheet()">ปิด</button></div>`);
+  const r = j.req;
+  sheet(`<h3>✅ ส่งคำขอ${esc(r.mode)}แล้ว</h3><div class="res"><div class="ic">🔁</div><div><b>${thDate(r.date)}</b> <span class="pill ${esc(r.status)}" ${r.status === 'รอเพื่อนตอบรับ' ? 'style="background:#EDE9FE;color:#5B21B6"' : ''}>${esc(r.status)}</span>
+    <small>${esc(r.id)} · ${esc(r.oldLabel)} → ${esc(r.newLabel)}${r.peerName ? ' · สลับกับ ' + esc(r.peerName) : ''}</small>${j.notice ? `<small>${esc(j.notice)}</small>` : ''}</div></div>
+    <div class="btns"><button class="btn" onclick="closeSheet()">ตกลง</button></div>`);
+  Object.assign(SCV, { reason: '', code: '', peerId: '' });
+  await loadShiftReqs(true);
+  if (S.tab === 'ros') viewShiftChg();
+  if (isAppr()) refreshPending(true);
+}
+async function peerReply(id, accept) {
+  const j = await call('peerReply', { id, accept });
+  if (!j.ok) return;
+  toast(accept ? 'ตกลงสลับกะแล้ว — รอหัวหน้าอนุมัติ' : 'แจ้งไม่ตกลงแล้ว');
+  await loadShiftReqs(true);
+  if (S.tab === 'ros') viewShiftChg();
+}
+function shiftCard(r, mode) {
+  const [, mm, dd] = r.date.split('-').map(Number), meId = S.me && S.me.empId;
+  const sel = mode === 'pend' && S.pend.sel[r.id], peerSide = r.peerId === meId && r.empId !== meId;
+  const st = r.status === 'รอเพื่อนตอบรับ' ? 'style="background:#EDE9FE;color:#5B21B6"' : '';
+  return `<div class="req ${sel ? 'sel' : ''}" ${mode === 'pend' ? `onclick="togglePend(${jsq(r.id)},event)"` : ''}>
+    ${mode === 'pend' ? `<input type="checkbox" ${sel ? 'checked' : ''} style="margin-top:14px" tabindex="-1" aria-label="เลือก">` : ''}
+    <div class="date sc"><small>${TH_D[dow(r.date)]}</small><b>${dd}</b><small>${TH_M[mm - 1]}</small></div>
+    <div class="body">
+      <div class="top"><span class="time">${esc(r.mode)}</span><span class="pill ${esc(r.status)}" ${st}>${esc(r.status)}</span></div>
+      <div class="sub2">${peerSide ? `กะของคุณ: ${esc(r.newLabel)} → <b>${esc(r.oldLabel)}</b>` : `${esc(r.oldLabel)} → <b>${esc(r.newLabel)}</b>`}</div>
+      ${mode !== 'my' || peerSide ? `<div class="who">${avatar(r.empId, r.name, 28)}<span>${peerSide ? 'จาก ' : ''}${esc(r.name)} <span class="muted" style="font-weight:400">${esc(r.empId)} · ${esc(r.dept)}</span></span></div>` : ''}
+      ${r.peerId && !peerSide ? `<div class="sub2">🔁 สลับกับ ${esc(r.peerName)} (${esc(r.newLabel)} → ${esc(r.oldLabel)})</div>` : ''}
+      <div class="reason">${esc(r.reason)}</div>
+      <div class="foot"><span>${esc(r.id)}</span>${r.by && r.status !== 'รออนุมัติ' && r.status !== 'รอเพื่อนตอบรับ' ? `<span>· ${r.status === 'ยกเลิก' ? 'ยกเลิกโดย' : 'โดย'} ${esc(r.by)}</span>` : ''}${r.note ? `<span>· ${esc(r.note)}</span>` : ''}</div>
+      ${mode === 'my' && !peerSide && (r.status === 'รออนุมัติ' || r.status === 'รอเพื่อนตอบรับ') ? `<div class="actions"><button class="btn sm ghost" onclick="askWithdraw(${jsq(r.id)})">ยกเลิกคำขอ</button></div>` : ''}
+      ${mode === 'peer' ? `<div class="actions"><button class="btn sm sec" onclick="peerReply(${jsq(r.id)},false)">ไม่ตกลง</button><button class="btn sm" onclick="peerReply(${jsq(r.id)},true)">ตกลงสลับ</button></div>` : ''}
+      ${mode === 'pend' ? `<div class="actions"><button class="btn sm sec" onclick="event.stopPropagation();askReject([${jsq(r.id)}])">ไม่อนุมัติ</button><button class="btn sm" onclick="event.stopPropagation();doDecide([${jsq(r.id)}],true)">อนุมัติ</button></div>` : ''}
+    </div></div>`;
 }
 
 /* ==================================================================
@@ -605,23 +1027,24 @@ async function refreshPending() {
   const j = await call('pending', {}, { quiet: true, allowFail: true });
   S.pend.items = j.items || [];
   Object.keys(S.pend.sel).forEach(id => { if (!S.pend.items.find(r => r.id === id)) delete S.pend.sel[id]; });
-  if (S.tab === 'pend') viewPend(); else if ($('nav.tabs')) render();
+  if (S.tab === 'pend' && !userBusy()) viewPend(); else updateNav();
 }
 function viewPend() {
   const v = $('#view');
   if (!S.pend.items) { v.innerHTML = spin; refreshPending(); return; }
   const items = S.pend.items, sel = Object.keys(S.pend.sel).filter(k => S.pend.sel[k]);
   const allOn = items.length && sel.length === items.length;
-  const hrs = items.filter(r => S.pend.sel[r.id]).reduce((a, r) => a + r.hours, 0);
+  const chosen = items.filter(r => S.pend.sel[r.id]), hrs = chosen.filter(r => !r.kind || r.kind === 'ot').reduce((a, r) => a + r.hours, 0);
+  const lvN = items.filter(r => r.kind === 'leave').length, chosenLv = chosen.filter(r => r.kind === 'leave').length, scN = items.filter(r => r.kind === 'shift').length;
   v.innerHTML = `
     <div class="card" style="margin-top:14px;display:flex;align-items:center;gap:10px;padding:12px 14px">
-      <div style="flex:1"><b>${items.length}</b> รายการรออนุมัติ<div class="muted">แตะการ์ดเพื่อเลือกหลายรายการ</div></div>
+      <div style="flex:1"><b>${items.length}</b> รายการรออนุมัติ<div class="muted">OT ${items.length - lvN - scN} · ลา ${lvN} · เปลี่ยนกะ ${scN} — แตะการ์ดเพื่อเลือกหลายรายการ</div></div>
       ${items.length ? `<button class="btn sm sec" onclick="pendAll(${!allOn})">${allOn ? 'ล้าง' : 'เลือกทั้งหมด'}</button>` : ''}
       <button class="btn sm sec" onclick="refreshPending()" aria-label="รีเฟรช">↻</button></div>
     ${items.length ? items.map(r => reqCard(r, 'pend')).join('') : '<div class="empty"><span class="ic">🎉</span>ไม่มีคำขอค้างอนุมัติ</div>'}
     ${sel.length ? `<div style="height:70px"></div><div class="actionbar">
       <button class="btn sec" onclick="askReject(${jsq(sel)})">ไม่อนุมัติ (${sel.length})</button>
-      <button class="btn" onclick="doDecide(${jsq(sel)},true)">อนุมัติ ${sel.length} รายการ · ${fmtH(hrs)} ชม.</button></div>` : ''}`;
+      <button class="btn" onclick="doDecide(${jsq(sel)},true)">อนุมัติ ${sel.length} รายการ${hrs ? ' · OT ' + fmtH(hrs) + ' ชม.' : ''}${chosenLv ? ' · ลา ' + chosenLv : ''}</button></div>` : ''}`;
   ensurePhotos(items.map(r => r.empId));
 }
 function togglePend(id, e) { if (e && e.target.closest('button')) return; S.pend.sel[id] = !S.pend.sel[id]; viewPend(); }
@@ -639,7 +1062,7 @@ async function doDecide(ids, approve, note) {
   if (fail.length) sheet(`<h3>มี ${fail.length} รายการที่ทำไม่ได้</h3>${fail.map(f => `<div class="res"><div class="ic">❌</div><div><b>${esc(f.id)}</b><small>${esc(f.error)}</small></div></div>`).join('')}<div class="btns"><button class="btn sec" onclick="closeSheet()">ปิด</button></div>`);
   else if (!j.ok && j.error) toast(j.error);
   ids.forEach(id => delete S.pend.sel[id]);
-  S.data.dash = null; S.data.search = null; S.my.items = null;
+  S.data.dash = null; S.data.search = null; S.my.items = null; S.lvCache = {}; S.ros.data = null; SCV.data = null;
   refreshPending();
 }
 
@@ -648,15 +1071,85 @@ async function doDecide(ids, approve, note) {
  * ================================================================== */
 function viewData() {
   const D = S.data;
-  const views = [['dash', 'ภาพรวม'], ['search', 'ค้นหาคำขอ']];
-  if (isAdmin()) views.push(['people', 'พนักงาน']);
+  const views = [['dash', 'ภาพรวม'], ['search', 'ค้นหา']];
+  if (isAdmin()) views.push(['people', 'พนักงาน'], ['import', 'นำเข้ากะ']);
   $('#view').innerHTML = `<div class="card" style="padding:10px;margin-top:14px"><div class="seg">${views.map(([k, l]) => `<button class="${D.view === k ? 'on' : ''}" onclick="S.data.view='${k}';viewData()">${l}</button>`).join('')}</div>
-    ${D.view !== 'people' ? `<div class="grid2" style="margin-top:10px">
+    ${D.view !== 'people' && D.view !== 'import' ? `<div class="grid2" style="margin-top:10px">
       <div class="monthnav" style="margin:0;box-shadow:none;border:1.5px solid var(--line);padding:2px"><button onclick="S.data.month=addMonth(S.data.month,-1);dataReload()" aria-label="เดือนก่อน">‹</button><b style="font-size:14.5px">${thMonth(D.month)}</b><button onclick="S.data.month=addMonth(S.data.month,1);dataReload()" aria-label="เดือนถัดไป">›</button></div>
       ${isAdmin() ? `<select class="inp" onchange="S.data.dept=this.value;dataReload()" aria-label="แผนก"><option value="">ทุกแผนก</option>${S.depts.map(x => `<option value="${esc(x.id)}" ${D.dept === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : '<div class="muted" style="align-self:center">เฉพาะทีมของคุณ</div>'}
     </div>` : ''}</div><div id="dv"></div>`;
-  ({ dash: viewDash, search: viewSearch, people: viewPeople })[D.view]();
+  ({ dash: viewDash, search: viewSearch, people: viewPeople, import: viewImport })[D.view]();
 }
+/* ==================================================================
+ *  นำเข้าตารางกะ (Admin): อ่าน Excel/CSV ในเครื่อง → ตรวจตัวอย่าง → บันทึกลงแท็บ "ตารางกะ ปปปป-ดด"
+ * ================================================================== */
+const IMP = { ym: '', file: '', sheets: [], sheet: '', wb: null, grid: null, res: null };
+function loadXLSX() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((ok, bad) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    sc.onload = () => ok(); sc.onerror = () => bad(new Error('โหลดตัวอ่านไฟล์ Excel ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'));
+    document.head.appendChild(sc);
+  });
+}
+function viewImport() {
+  IMP.ym = IMP.ym || today().slice(0, 7);
+  const r = IMP.res;
+  const uc = r ? Object.keys(r.unknownCodes || {}) : [];
+  $('#dv').innerHTML = `
+    <div class="card"><h2><span class="n">1</span>เลือกไฟล์ตารางกะ</h2>
+      <p class="muted" style="margin:0 0 10px">รองรับ .xlsx .xls .csv — ต้องมีแถววันที่ (1 2 3 …) และคอลัมน์รหัสพนักงานหรือชื่อทางซ้าย ช่องกะใส่ได้ทั้ง 8, 20 (ชั่วโมงเข้างาน), H (วันหยุด) หรือรหัสในแท็บ Shifts</p>
+      <label class="lbl" for="impYm">วันที่แรกของตารางอยู่ในเดือน</label>
+      <input id="impYm" type="month" class="inp" value="${esc(IMP.ym)}" onchange="IMP.ym=this.value;if(IMP.grid)impPreview()">
+      <div style="height:10px"></div>
+      <input id="impFile" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="impPick(this)">
+      <button class="btn sec" onclick="$('#impFile').click()">${IMP.file ? 'เปลี่ยนไฟล์: ' + esc(IMP.file) : 'เลือกไฟล์ Excel / CSV'}</button>
+      ${IMP.sheets.length > 1 ? `<label class="lbl" style="margin-top:10px">ชีตในไฟล์</label><select class="inp" onchange="IMP.sheet=this.value;impReadSheet()">${IMP.sheets.map(n => `<option ${n === IMP.sheet ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}
+    </div>
+    ${r ? `<div class="card"><h2><span class="n">2</span>ตรวจก่อนบันทึก</h2>
+      ${r.ok ? `<table class="tv">
+        <tr><td>ช่วงวันที่</td><td class="n">${thDate(r.dateFrom)} – ${thDate(r.dateTo)} (${r.days} วัน)</td></tr>
+        <tr><td>พนักงานที่พบ</td><td class="n">${r.employees} คน</td></tr>
+        <tr><td>จำนวนช่องกะ</td><td class="n">${r.cells} ช่อง</td></tr>
+        <tr><td>บันทึกลงแท็บ</td><td class="n">${Object.keys(r.months).map(m => 'ตารางกะ ' + esc(m)).join('<br>')}</td></tr></table>
+        ${uc.length ? `<div class="alert" style="margin-top:12px"><b>รหัสกะที่ระบบไม่รู้จัก</b>${uc.map(k => esc(k) + ' (' + r.unknownCodes[k] + ' ช่อง)').join(', ')}<br><small>จะถูกบันทึกไว้ แต่ระบบไม่รู้เวลาเข้า-ออก — เพิ่มรหัสในแท็บ Shifts หรือ Settings.OFF_CODES</small></div>` : ''}
+        ${r.unknownRows.length ? `<div class="alert" style="margin-top:12px;background:var(--warn-soft);color:#6B4A0E"><b>แถวที่หาพนักงานไม่เจอ ${r.unknownRows.length} แถว (จะข้าม)</b>${r.unknownRows.slice(0, 12).map(x => 'แถว ' + x.row + ': ' + esc(x.text)).join('<br>')}</div>` : ''}
+        ${r.sample.length ? `<details style="margin-top:10px"><summary>ตัวอย่างข้อมูลที่อ่านได้</summary><div class="scroll"><table class="tv">${r.sample.map(x => `<tr><td>${esc(x.name)}</td><td>${x.codes.map(esc).join(' ')}</td></tr>`).join('')}</table></div></details>` : ''}
+        <div class="btns" style="display:flex;gap:10px;margin-top:14px"><button class="btn" ${r.cells ? '' : 'disabled'} onclick="impSave()">บันทึกลงตารางกะ (${r.employees} คน)</button></div>
+        <p class="muted" style="margin:8px 0 0">บันทึกทับเฉพาะช่องที่มีในไฟล์ ช่องอื่นในตารางกะเดิมไม่เปลี่ยน</p>`
+      : `<div class="alert">${esc(r.error)}</div>`}</div>` : ''}`;
+}
+async function impPick(input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  loading(true);
+  try {
+    await loadXLSX();
+    const buf = await f.arrayBuffer();
+    IMP.wb = XLSX.read(buf, { type: 'array' });
+    IMP.file = f.name; IMP.sheets = IMP.wb.SheetNames; IMP.sheet = IMP.sheets[0];
+    loading(false);
+    impReadSheet();
+  } catch (e) { loading(false); toast(e.message || 'อ่านไฟล์ไม่ได้'); }
+}
+function impReadSheet() {
+  const ws = IMP.wb.Sheets[IMP.sheet];
+  IMP.grid = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '', blankrows: false })
+    .slice(0, 600).map(r => r.slice(0, 120).map(v => String(v == null ? '' : v).trim()));
+  impPreview();
+}
+async function impPreview() {
+  const j = await call('importRoster', { grid: IMP.grid, startYm: IMP.ym, preview: true }, { allowFail: true });
+  IMP.res = j; viewImport();
+}
+async function impSave() {
+  const j = await call('importRoster', { grid: IMP.grid, startYm: IMP.ym, preview: false }, { allowFail: true });
+  if (!j.ok) return toast(j.error || 'บันทึกไม่สำเร็จ');
+  toast('นำเข้าตารางกะแล้ว ' + j.employees + ' คน ' + j.cells + ' ช่อง', 3500);
+  S.ros.data = null; S.myShifts = {}; IMP.res = null; IMP.grid = null; IMP.file = ''; IMP.sheets = [];
+  loadMe();
+}
+
 function dataReload() { S.data.dash = null; S.data.search = null; viewData(); }
 
 async function viewDash() {
@@ -753,10 +1246,34 @@ const DEMO_DB = (() => {
         by: status === 'รออนุมัติ' ? '' : depts.find(d => d.id === e.deptId).p === 'S001' ? 'วิชัย ศรีสุข' : 'หัวหน้าแผนก', note: status === 'ไม่อนุมัติ' ? 'ยอดผลิตไม่ถึงเป้า' : '' });
     });
   }
-  return { shifts, depts, emps, roster, shiftOf, reasons, reqs, seq };
+  const otTypes = ['ก่อนเริ่มงาน (วันหยุด)', 'หลังเลิกงาน'];
+  reqs.forEach(r => r.type = r.dayType === 'วันหยุด' ? otTypes[0] : otTypes[1]);
+  const LT = [['BP', 'ลากิจ (ได้รับค่าจ้าง)', 3, true, true, 'w'], ['BU', 'ลากิจ (ไม่ได้รับค่าจ้าง)', null, false, true, 'w'], ['B', 'ลากิจ', 6, true, true, 'o'],
+    ['S', 'ลาป่วย', 30, true, true, 'a'], ['V', 'ลาพักร้อน', 6, true, false, 'a'], ['F', 'ลาปฏิบัติงานนอกสถานที่', null, true, true, 'o']]
+    .map(([code, name, quota, paid, attach, who]) => ({ code, name, quota, paid, attach, who, hourly: true }));
+  const lvs = []; let lseq = 1;
+  const mkLv = (empId, code, from, to, status, mode, st, en, reason) => { const e = emps.find(x => x.empId === empId), t = LT.find(x => x.code === code);
+    let days = 0; for (let x = from; x <= to; x = addDays(x, 1)) if (!shiftOf(e, x).off) days++;
+    const hours = mode === 'รายชั่วโมง' ? calcHours(st, en) - (st < '13:00' && en > '12:00' ? 1 : 0) : days * 8; if (mode === 'รายชั่วโมง') days = hours / 8;
+    lvs.push({ kind: 'leave', id: 'LV' + from.slice(2, 4) + from.slice(5, 7) + '-' + String(lseq++).padStart(5, '0'), empId, name: e.name, dept: e.dept, typeCode: code, typeName: t.name, mode, from, to, start: st || '', end: en || '',
+      days, hours, paid: t.paid, reason, hasFile: code === 'S', status, by: status === 'รออนุมัติ' ? '' : 'วิชัย ศรีสุข', note: '' }); };
+  mkLv('E001', 'S', addDays(t, -40), addDays(t, -39), 'อนุมัติ', 'เต็มวัน', '', '', 'ไข้หวัดใหญ่');
+  mkLv('E001', 'BP', addDays(t, -12), addDays(t, -12), 'อนุมัติ', 'รายชั่วโมง', '13:00', '17:00', 'ติดต่อราชการ');
+  mkLv('E001', 'V', addDays(t, 10), addDays(t, 12), 'รออนุมัติ', 'เต็มวัน', '', '', 'พักผ่อนกับครอบครัว');
+  mkLv('E002', 'S', addDays(t, -1), addDays(t, -1), 'รออนุมัติ', 'เต็มวัน', '', '', 'ปวดท้อง ไปพบแพทย์');
+  mkLv('E003', 'BU', addDays(t, 3), addDays(t, 3), 'รออนุมัติ', 'รายชั่วโมง', '08:00', '12:00', 'ธุระส่วนตัว');
+  const lbl = s => s.off ? 'วันหยุด (' + s.code + ')' : s.code + ' ' + s.start + '-' + s.end;
+  const scs = []; let sseq = 1;
+  const mkSc = (empId, date, newCode, peerId, status, reason) => { const e = emps.find(x => x.empId === empId), o = shiftOf(e, date), p = peerId && emps.find(x => x.empId === peerId);
+    const n = p ? shiftOf(p, date) : shifts.find(x => x.code === newCode);
+    scs.push({ kind: 'shift', id: 'SC' + t.slice(2, 4) + t.slice(5, 7) + '-' + String(sseq++).padStart(5, '0'), empId, name: e.name, dept: e.dept, mode: p ? 'สลับกะ' : 'เปลี่ยนกะ', date,
+      oldCode: o.code, oldLabel: lbl(o), newCode: n.code, newLabel: lbl(n), peerId: p ? p.empId : '', peerName: p ? p.name : '', reason, status, by: '', note: '' }); };
+  mkSc('E002', addDays(t, 2), '', 'E001', 'รอเพื่อนตอบรับ', 'ต้องพาลูกไปโรงเรียนช่วงเช้า');
+  mkSc('E003', addDays(t, 4), 'D', '', 'รออนุมัติ', 'ไปตรวจสุขภาพประจำปีช่วงเย็น');
+  return { shifts, depts, emps, roster, shiftOf, reasons, reqs, seq, otTypes, LT, lvs, lseq, scs, sseq, lbl };
 })();
 function demoSwitch(u) {
-  DEMO_USER = u; S.photos = {}; S.me = null; S.tab = 'req'; S.my.items = null; S.pend = { items: null, sel: {} }; S.ros.data = null; S.ros.scope = 'me';
+  DEMO_USER = u; S.photos = {}; S.me = null; S.rendered = false; S.meSig = ''; S.lvCache = {}; SCV.data = null; SCV.peers = null; S.tab = 'req'; S.my.items = null; S.pend = { items: null, sel: {} }; S.ros.data = null; S.ros.scope = 'me';
   Object.assign(S.data, { view: 'dash', dash: null, search: null, people: null, dept: '' }); Object.assign(S.form, { sel: {}, mode: 'self', start: '', teamShift: null });
   loadMe();
 }
@@ -772,11 +1289,22 @@ async function demoApi(a, d) {
   const live = r => r.status === 'อนุมัติ' || r.status === 'รออนุมัติ';
   const name = id => (db.emps.find(e => e.empId === id) || {}).name || id;
   const wk = d => monday(d);
+  const myTypes = e => db.LT.filter(x => x.who === 'a' || (x.who === 'w') === (e.role === 'พนักงาน'));
+  const balance = (e, y) => myTypes(e).map(x => { const mine = db.lvs.filter(r => r.empId === e.empId && r.typeCode === x.code && r.from.startsWith(y));
+    const used = mine.filter(r => r.status === 'อนุมัติ').reduce((q, r) => q + r.days, 0), pending = mine.filter(r => r.status === 'รออนุมัติ').reduce((q, r) => q + r.days, 0);
+    return { code: x.code, name: x.name, paid: x.paid, attach: x.attach, hourly: x.hourly, used, pending, quota: x.quota, remain: x.quota === null ? null : x.quota - used - pending }; });
+  const lvCalc = d => { const ty = myTypes(me).find(x => x.code === d.type); if (!ty) return { ok: false, error: 'ไม่มีสิทธิ์ใช้ประเภทการลานี้' };
+    if (d.mode === 'hour') { let h = calcHours(d.start, d.end); if (d.start < '13:00' && d.end > '12:00') h -= 1; if (h <= 0 || h > 8) return { ok: false, error: 'ชั่วโมงลาไม่ถูกต้อง' }; return { ok: true, ty, days: h / 8, hours: h, workDays: 1, mode: 'รายชั่วโมง', from: d.from, to: d.from }; }
+    let n = 0; for (let x = d.from; x <= (d.to || d.from); x = addDays(x, 1)) if (!db.shiftOf(me, x).off) n++;
+    return n ? { ok: true, ty, days: n, hours: n * 8, workDays: n, mode: 'เต็มวัน', from: d.from, to: d.to || d.from } : { ok: false, error: 'ช่วงที่เลือกเป็นวันหยุดทั้งหมด' }; };
+  const canLv = r => r.empId !== me.empId && (admin || db.emps.find(e => e.empId === r.empId).approvers.includes(me.empId));
   switch (a) {
     case 'me': { const my = {}; for (let i = -31; i <= 31; i++) { const x = addDays(t, i); my[x] = db.shiftOf(me, x); }
       return { ok: true, me: { photo: (db.photos || {})[me.empId] || '', empId: me.empId, name: me.name, position: me.position, dept: me.dept, isApprover: appr && !admin || me.role === 'หัวหน้า', isAdmin: admin, approvers: me.approvers.map(name) },
         team: appr ? team.filter(e => e.empId !== me.empId) : [], myShifts: my, shifts: db.shifts, depts: db.depts.map(x => ({ id: x.id, name: x.name })),
-        config: { company: 'บริษัท ตัวอย่าง จำกัด', maxHours: 16, backDays: 31, aheadDays: 31, weeklyCap: CAP, reasons: db.reasons, blockOverlap: true, today: t } }; }
+        config: { shiftBack: 7, shiftAhead: 60, swapConsent: true, company: 'บริษัท ตัวอย่าง จำกัด', maxHours: 16, backDays: 31, aheadDays: 31, weeklyCap: CAP, reasons: db.reasons, blockOverlap: true, today: t,
+          otTypes: db.otTypes, hoursPerDay: 8, leaveBreak: ['12:00', '13:00'], leaveBack: 60, leaveAhead: 365 },
+        leave: balance(me, t.slice(0, 4)), peerCount: db.scs.filter(r => r.peerId === me.empId && r.status === 'รอเพื่อนตอบรับ').length, pendingCount: appr ? db.reqs.concat(db.lvs, db.scs).filter(r => r.status === 'รออนุมัติ' && canLv(r)).length : 0 }; }
     case 'shiftOn': { const map = {}; team.concat(me).forEach(e => map[e.empId] = db.shiftOf(e, d.date)); return { ok: true, date: d.date, map }; }
     case 'roster': { const days = Array.from({ length: 7 }, (_, i) => addDays(d.start, i));
       let ppl = d.scope === 'team' && appr ? (admin ? team : team.concat(me)) : [me]; if (d.dept) ppl = ppl.filter(e => e.deptId === d.dept);
@@ -789,14 +1317,39 @@ async function demoApi(a, d) {
         if (clash) return { ok: false, empId: id, name: e.name, error: 'เวลาทับกับคำขอ ' + clash.id };
         const byHead = id !== me.empId;
         const req = { id: 'OT' + t.slice(2, 4) + t.slice(5, 7) + '-' + String(db.seq++).padStart(5, '0'), empId: id, name: e.name, dept: e.dept, date: d.date, start: d.start, end: d.end, hours: h,
-          shift: s.off ? 'วันหยุด' : s.name + ' ' + s.start + '-' + s.end, dayType: s.off ? 'วันหยุด' : 'วันทำงาน', reason: d.reason || '-', status: byHead ? 'อนุมัติ' : 'รออนุมัติ', by: byHead ? me.name : '', note: byHead ? 'หัวหน้า/Admin บันทึกให้' : '' };
+          shift: s.off ? 'วันหยุด' : s.name + ' ' + s.start + '-' + s.end, dayType: s.off ? 'วันหยุด' : 'วันทำงาน', reason: d.reason || '-', status: byHead ? 'อนุมัติ' : 'รออนุมัติ', by: byHead ? me.name : '', note: byHead ? 'หัวหน้า/Admin บันทึกให้' : '',
+          type: db.otTypes.includes(d.type) ? d.type : s.off ? db.otTypes[0] : db.otTypes[1] };
         db.reqs.push(req);
         const w = db.reqs.filter(r => r.empId === id && live(r) && wk(r.date) === wk(d.date)).reduce((x, r) => x + r.hours, 0);
         return { ok: true, empId: id, name: e.name, req, warning: w > CAP ? 'OT สัปดาห์นี้รวม ' + w + ' ชม. เกิน ' + CAP + ' ชม./สัปดาห์' : '', notice: byHead ? '' : 'ส่งแจ้งเตือนถึงผู้อนุมัติ (' + name(e.approvers[0]) + ') แล้ว — จำลอง' }; }) }; }
     case 'myList': return { ok: true, items: db.reqs.filter(r => r.empId === me.empId).slice().reverse() };
-    case 'pending': return { ok: true, items: appr ? db.reqs.filter(r => r.status === 'รออนุมัติ' && r.empId !== me.empId && (admin || db.emps.find(e => e.empId === r.empId).approvers.includes(me.empId))) : [] };
-    case 'decide': return { ok: true, results: d.ids.map(id => { const r = db.reqs.find(x => x.id === id); if (!r || r.status !== 'รออนุมัติ') return { id, ok: false, error: 'ถูกดำเนินการแล้ว' }; r.status = d.approve ? 'อนุมัติ' : 'ไม่อนุมัติ'; r.by = me.name; r.note = d.note || ''; return { id, ok: true }; }) };
-    case 'withdraw': { const r = db.reqs.find(x => x.id === d.id && x.empId === me.empId); if (!r || r.status !== 'รออนุมัติ') return { ok: false, error: 'ยกเลิกไม่ได้' }; r.status = 'ยกเลิก'; r.by = me.name; r.note = 'พนักงานยกเลิกเอง'; return { ok: true }; }
+    case 'myShiftReqs': return { ok: true, items: db.scs.filter(r => r.empId === me.empId || r.peerId === me.empId).slice().reverse(), toMe: db.scs.filter(r => r.peerId === me.empId && r.status === 'รอเพื่อนตอบรับ') };
+    case 'peers': return { ok: true, date: d.date, mine: db.shiftOf(me, d.date), items: db.emps.filter(e => e.deptId === me.deptId && e.empId !== me.empId).map(e => ({ empId: e.empId, name: e.name, position: e.position, shift: db.shiftOf(e, d.date) })) };
+    case 'submitShift': { if (!String(d.reason || '').trim()) return { ok: false, error: 'กรุณาระบุเหตุผล' };
+      if (db.scs.find(r => r.date === d.date && (r.empId === me.empId || r.peerId === me.empId) && /^รอ/.test(r.status))) return { ok: false, error: 'มีคำขอเปลี่ยนกะวันนี้ค้างอยู่แล้ว' };
+      const o = db.shiftOf(me, d.date), p = d.mode === 'swap' && db.emps.find(x => x.empId === d.peerId), n = p ? db.shiftOf(p, d.date) : db.shifts.find(x => x.code === d.code);
+      if (!n || n.code === o.code) return { ok: false, error: 'กะใหม่เหมือนกะเดิม' };
+      const r = { kind: 'shift', id: 'SC' + t.slice(2, 4) + t.slice(5, 7) + '-' + String(db.sseq++).padStart(5, '0'), empId: me.empId, name: me.name, dept: me.dept, mode: p ? 'สลับกะ' : 'เปลี่ยนกะ', date: d.date,
+        oldCode: o.code, oldLabel: db.lbl(o), newCode: n.code, newLabel: db.lbl(n), peerId: p ? p.empId : '', peerName: p ? p.name : '', reason: d.reason, status: p ? 'รอเพื่อนตอบรับ' : 'รออนุมัติ', by: '', note: '' };
+      db.scs.push(r); return { ok: true, req: r, notice: p ? 'ส่งคำขอให้ ' + p.name + ' ตอบรับแล้ว — จำลอง' : 'ส่งแจ้งเตือนถึงผู้อนุมัติ (' + name(me.approvers[0]) + ') แล้ว — จำลอง' }; }
+    case 'peerReply': { const r = db.scs.find(x => x.id === d.id && x.peerId === me.empId && x.status === 'รอเพื่อนตอบรับ'); if (!r) return { ok: false, error: 'ไม่พบคำขอ' };
+      if (d.accept) r.status = 'รออนุมัติ'; else { r.status = 'ไม่อนุมัติ'; r.by = me.name; r.note = 'เพื่อนไม่ตกลงสลับกะ'; } return { ok: true, req: r }; }
+    case 'pending': return { ok: true, items: appr ? db.reqs.concat(db.lvs, db.scs).filter(r => r.status === 'รออนุมัติ' && canLv(r)) : [] };
+    case 'leaveCalc': { const r = lvCalc(d); if (!r.ok) return r; const b = balance(me, d.from.slice(0, 4)).find(x => x.code === d.type); return { ok: true, days: r.days, hours: r.hours, workDays: r.workDays, over: b.remain !== null && r.days > b.remain ? 'เกินสิทธิ์' : '' }; }
+    case 'submitLeave': { const r = lvCalc(d); if (!r.ok) return r;
+      const clash = db.lvs.find(x => x.empId === me.empId && live(x) && x.from <= r.to && r.from <= x.to); if (clash) return { ok: false, error: 'ช่วงเวลานี้ทับกับคำขอลา ' + clash.id };
+      const b = balance(me, r.from.slice(0, 4)).find(x => x.code === d.type), warn = b.remain !== null && r.days > b.remain ? 'เกินสิทธิ์คงเหลือ (เหลือ ' + fmtDays(b.remain) + ')' : '';
+      const req = { kind: 'leave', id: 'LV' + t.slice(2, 4) + t.slice(5, 7) + '-' + String(db.lseq++).padStart(5, '0'), empId: me.empId, name: me.name, dept: me.dept, typeCode: r.ty.code, typeName: r.ty.name, mode: r.mode,
+        from: r.from, to: r.to, start: d.mode === 'hour' ? d.start : '', end: d.mode === 'hour' ? d.end : '', days: r.days, hours: r.hours, paid: r.ty.paid, reason: d.reason || '-', hasFile: !!(d.file && d.file.data), file: d.file, status: 'รออนุมัติ', by: '', note: warn };
+      db.lvs.push(req); return { ok: true, req, warning: warn, notice: 'ส่งแจ้งเตือนถึงผู้อนุมัติ (' + name(me.approvers[0]) + ') แล้ว — จำลอง' }; }
+    case 'myLeaves': return { ok: true, year: d.year, balance: balance(me, d.year), items: db.lvs.filter(r => r.empId === me.empId && r.from.startsWith(d.year)).slice().reverse() };
+    case 'attachment': { const r = db.lvs.find(x => x.id === d.id); if (!r || !r.hasFile) return { ok: false, error: 'ไม่พบไฟล์แนบ' };
+      if (r.file) return { ok: true, name: r.file.name, mime: r.file.mime, data: r.file.data };
+      const c = document.createElement('canvas'); c.width = 600; c.height = 380; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 600, 380); g.fillStyle = '#14342B'; g.font = 'bold 28px Sarabun, sans-serif'; g.fillText('ใบรับรองแพทย์ (ตัวอย่าง)', 40, 70); g.font = '20px Sarabun, sans-serif'; g.fillText('ชื่อผู้ป่วย: ' + r.name, 40, 130); g.fillText('วันที่: ' + thDate(r.from), 40, 170); g.fillText('ความเห็นแพทย์: ควรพักรักษาตัว ' + fmtDays(r.days), 40, 210);
+      return { ok: true, name: 'medcert.jpg', mime: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.8).split(',')[1] }; }
+    case 'decide': return { ok: true, results: d.ids.map(id => { const r = db.reqs.concat(db.lvs, db.scs).find(x => x.id === id);
+      if (r && r.kind === 'shift' && d.approve && r.status === 'รออนุมัติ') { db.roster[r.empId + '|' + r.date] = r.newCode; if (r.peerId) db.roster[r.peerId + '|' + r.date] = r.oldCode; } if (!r || r.status !== 'รออนุมัติ') return { id, ok: false, error: 'ถูกดำเนินการแล้ว' }; r.status = d.approve ? 'อนุมัติ' : 'ไม่อนุมัติ'; r.by = me.name; r.note = d.note || ''; return { id, ok: true }; }) };
+    case 'withdraw': { const r = db.reqs.concat(db.lvs, db.scs).find(x => x.id === d.id && x.empId === me.empId); if (!r || !/^รอ/.test(r.status)) return { ok: false, error: 'ยกเลิกไม่ได้' }; r.status = 'ยกเลิก'; r.by = me.name; r.note = 'พนักงานยกเลิกเอง'; return { ok: true }; }
     case 'search': case 'dashboard': {
       const dn = d.dept ? db.depts.find(x => x.id === d.dept).name : '';
       const base = db.reqs.filter(r => scope.has(r.empId) && (!dn || r.dept === dn));
@@ -814,6 +1367,14 @@ async function demoApi(a, d) {
       const ts = o => o.approved + o.pending; tot.people = ppl.size;
       return { ok: true, month: d.month, weeklyCap: CAP, totals: tot, byDept: Object.values(dept).sort((x, y) => ts(y) - ts(x)), byEmp: Object.values(per).sort((x, y) => ts(y) - ts(x)),
         byDay: Object.keys(day).sort().map(k => ({ date: k, hours: day[k] })), overCap: over.sort((x, y) => y.hours - x.hours) }; }
+    case 'importRoster': {
+      if (!admin) return { ok: false, error: 'เฉพาะ Admin' };
+      const g = d.grid || [], hr = g.findIndex(r => r.filter(v => /^\d{1,2}$/.test(v)).length >= 7);
+      if (hr < 0) return { ok: false, error: 'ไม่พบแถววันที่' };
+      const rows = g.slice(hr + 1).filter(r => r.some(Boolean)), n = g[hr].filter(v => /^\d{1,2}$/.test(v)).length;
+      return { ok: true, preview: d.preview, dateFrom: d.startYm + '-01', dateTo: addDays(d.startYm + '-01', n - 1), days: n, employees: rows.length, cells: rows.length * n,
+        months: { [d.startYm]: 1 }, unknownRows: [], unknownCodes: {}, sample: rows.slice(0, 3).map(r => ({ empId: r[0], name: r.slice(0, 3).join(' '), codes: r.slice(-n, -n + 10) })) };
+    }
     case 'photos': { const out = {}; (d.ids || []).forEach(id => out[id] = (db.photos || {})[id] || ''); return { ok: true, map: out }; }
     case 'setPhoto': { if (d.empId !== me.empId && !admin) return { ok: false, error: 'เปลี่ยนรูปได้เฉพาะของตัวเอง' }; db.photos = db.photos || {}; db.photos[d.empId] = d.data || ''; return { ok: true, empId: d.empId, src: d.data || '' }; }
     case 'people': if (!admin) return { ok: false, error: 'เฉพาะ Admin' };
