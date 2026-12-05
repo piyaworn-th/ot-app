@@ -143,7 +143,7 @@
   .rgrid td{text-align:center;padding:0}
   .rgrid td:first-child{font-size:13.5px;line-height:1.25;padding-right:4px}
   .rgrid td:first-child small{display:block;color:var(--ink3);font-size:11.5px}
-  .rgrid .code{width:100%;min-width:0;height:34px;font-size:12.5px}
+  .rgrid .code{width:100%;min-width:0;height:34px;font-size:11.5px;padding:0 2px;letter-spacing:-.2px}
   .daylist .d{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
   .daylist .d:last-child{border-bottom:0}
   .daylist .d .w{width:92px;flex:none;font-size:14.5px}
@@ -186,13 +186,13 @@
 <script>
 /* ==================================================================
  *  ตั้งค่า — แก้ 2 บรรทัดนี้หลังติดตั้ง
- *  LIFF_ID : '2012970333-4yDsJOmU'
- *  API_URL : 'https://script.google.com/macros/s/AKfycbzRgiNIqfR-MP1AyEeszzoYbo1u8bAAGojLogPy92xFr70bLC0l6FpbVeou0LfEJZurxA/exec'
+ *  LIFF_ID : LINE Developers > LINE Login channel > LIFF
+ *  API_URL : URL Web app ของ Apps Script (ลงท้าย /exec)
  *  ยังไม่ใส่ LIFF_ID หรือเปิดด้วย ?demo=1 → "โหมดตัวอย่าง" (ข้อมูลจำลอง)
  * ================================================================== */
 const CONFIG = {
-  LIFF_ID: '',
-  API_URL: '',
+  LIFF_ID: '2012970333-4yDsJOmU',
+  API_URL: 'https://script.google.com/macros/s/AKfycbzRgiNIqfR-MP1AyEeszzoYbo1u8bAAGojLogPy92xFr70bLC0l6FpbVeou0LfEJZurxA/exec',
 };
 const DEMO = !CONFIG.LIFF_ID || new URLSearchParams(location.search).has('demo');
 
@@ -241,7 +241,9 @@ function shiftColor(code, off) {
   const i = list.indexOf(code);
   return i < 0 ? '#6B7280' : SHIFT_COLORS[i % SHIFT_COLORS.length];
 }
-const codeChip = s => `<span class="code" style="background:${shiftColor(s.code, s.off)}" title="${esc(s.name)}">${esc(s.off ? 'หยุด' : s.code)}</span>`;
+/* รหัสกะสั้น (≤3 ตัว) แสดงรหัส; รหัสยาว เช่น M-D0800 แสดงเวลาเข้างานแทน เพื่อไม่ให้ล้นช่อง */
+const shiftShort = s => s.off ? 'หยุด' : (String(s.code).length <= 3 ? s.code : (s.start || s.code));
+const codeChip = s => `<span class="code" style="background:${shiftColor(s.code, s.off)}" title="${esc(s.code + ' ' + s.name)}">${esc(shiftShort(s))}</span>`;
 const shiftText = s => s.off ? 'วันหยุด' : esc(s.name) + (s.start ? ` ${esc(s.start)}–${esc(s.end)}` : '');
 
 /* ตรวจทับเวลากะ (ฝั่งแอป — ฝั่งเซิร์ฟเวอร์ตรวจซ้ำ) */
@@ -501,7 +503,7 @@ async function viewRos() {
   }
   const d = R.data, t = today();
   const used = {}; d.rows.forEach(r => r.cells.forEach(c => { used[c.code] = c; }));
-  const legend = Object.values(used).sort((a, b) => a.off - b.off).map(s => `<span>${codeChip(s)} ${s.off ? 'วันหยุด' : esc(s.name) + ' ' + esc(s.start) + '–' + esc(s.end)}</span>`).join('');
+  const legend = Object.values(used).sort((a, b) => a.off - b.off || String(a.start).localeCompare(String(b.start))).map(s => `<span>${codeChip(s)} ${esc(s.code)} · ${s.off ? 'วันหยุด' : esc(s.name) + ' ' + esc(s.start) + '–' + esc(s.end)}</span>`).join('');
   const weekLabel = thShort(d.days[0]) + ' – ' + thShort(d.days[6]) + ' ' + (Number(d.days[6].slice(0, 4)) + 543);
   const self = R.scope === 'me' && d.rows[0];
   v.innerHTML = `
@@ -517,7 +519,7 @@ async function viewRos() {
     : `<div class="card" style="padding:10px 8px">${d.rows.length ? `<table class="rgrid"><thead><tr><th>พนักงาน</th>${d.days.map(day => `<th class="${day === t ? 'today' : ''}">${TH_D[dow(day)]}<br>${Number(day.slice(8))}</th>`).join('')}</tr></thead>
         <tbody>${d.rows.map(r => `<tr><td>${esc(r.name)}<small>${esc(r.dept)}</small></td>${r.cells.map(s => `<td>${codeChip(s)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<div class="empty">ไม่มีพนักงานในขอบเขตนี้</div>'}</div>`}
     <div class="card"><h2>ความหมายรหัสกะ</h2><div class="legend" style="margin:0;flex-direction:column;gap:8px">${legend}</div>
-      <p class="muted" style="margin:10px 0 0">ตารางกะแก้ไขโดย Admin/HR ในแท็บ ShiftRoster ของ Google Sheet</p></div>`;
+      <p class="muted" style="margin:10px 0 0">ตารางกะแก้ไขโดย Admin/HR ในแท็บ "ตารางกะ ปปปป-ดด" หรือ ShiftRoster ของ Google Sheet</p></div>`;
 }
 
 /* ==================================================================
