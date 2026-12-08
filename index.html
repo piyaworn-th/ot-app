@@ -1319,6 +1319,19 @@ function viewImport() {
         <tr><td>พนักงานที่พบ</td><td class="n">${r.employees} คน</td></tr>
         <tr><td>จำนวนช่องกะ</td><td class="n">${r.cells} ช่อง</td></tr>
         <tr><td>บันทึกลงแท็บ</td><td class="n">${Object.keys(r.months).map(m => 'ตารางกะ ' + esc(m)).join('<br>')}</td></tr></table>
+        ${r.colorRead !== undefined ? `<div class="alert" style="margin-top:12px;background:#F6F3FF;border-color:#D9CCFF;color:#3B2A6B">
+          <b>🎨 อ่านสีจากไฟล์${r.colorRead ? '' : ' — ไม่พบสีในไฟล์ (ไฟล์ CSV หรือไม่ได้ระบายสี)'}</b>
+          ${r.colorRead ? `<div style="margin-top:6px;line-height:1.7">
+            <span class="code" style="background:#1D2BCB">ลช</span> วันลา/ชดเชย ${r.marks.leave} ช่อง ·
+            <span class="code" style="background:#8DB255">ลอ</span> อบรม ${r.marks.training} ช่อง<br>
+            🟧 วันหยุดบริษัท: ${r.holidays.length ? r.holidays.map(thShort).join(', ') + ' <small>(จะเพิ่มลงแท็บ Holidays)</small>' : r.holidaysKnown.length ? r.holidaysKnown.map(thShort).join(', ') + ' (มีในระบบแล้ว)' : '-'}
+            <br><small>${r.legendFound.length ? 'ใช้สีจากคำอธิบายในไฟล์: ' + r.legendFound.map(k => ({ leave: 'วันลา/ชดเชย', holiday: 'วันหยุดบริษัท', training: 'อบรม' })[k]).join(', ') : 'ไม่พบคำอธิบายสีในไฟล์ — ใช้การเดาจากโทนสี'}</small></div>
+            ${r.markList.length ? `<details style="margin-top:6px"><summary>ดูรายการช่องลา/อบรม</summary><div style="max-height:180px;overflow:auto;background:#fff;border-radius:8px;padding:4px 8px;margin-top:4px">${r.markList.map(x => `<div class="issue"><b>${thShort(x.date)}</b> ${esc(x.name)} · ${x.kind === 'leave' ? 'ลา/ชดเชย' : 'อบรม'}${x.was ? ' <span class="muted">(ในช่องเขียน ' + esc(x.was) + ')</span>' : ''}</div>`).join('')}</div></details>` : ''}` : ''}
+        </div>` : ''}
+        ${r.legendShifts && r.legendShifts.length ? `<div class="alert" style="margin-top:12px;background:#F2F7F5;border-color:#C7DDD3;color:#14342B"><b>🕒 คำอธิบายรหัสกะในไฟล์ (${r.legendShifts.length} กะ)</b>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${r.legendShifts.map(x => { const nw = r.newShifts.some(n => n.start === x.start && n.end === x.end);
+            return `<span class="chip" style="padding:3px 9px;font-size:12.5px;min-height:0;${nw ? 'border-color:#0E7C5A;background:#E2F1EA' : ''}">${esc(x.hrCode || '')} ${esc(x.letter || '')} ${esc(x.start)}–${esc(x.end)}${nw ? ' · ใหม่' : ''}</span>`; }).join('')}</div>
+          ${r.newShifts.length ? `<small>กะที่ติด "ใหม่" ${r.newShifts.length} กะ จะถูกเพิ่มลงแท็บ Shifts ตอนบันทึก — ตัวเลขในตาราง เช่น 8 = เข้างาน 08:00 จะจับคู่กับกะตามเวลาเข้า</small>` : '<small>มีครบในแท็บ Shifts แล้ว</small>'}</div>` : ''}
         ${r.leaveCheck ? (r.leaveCheck.count ? `<div class="alert" style="margin-top:12px"><b>ตรวจกับใบลา: พบ ${r.leaveCheck.count} จุดที่ไม่ตรงกัน</b>
           <div style="margin:6px 0">${Object.keys(r.leaveCheck.kinds || {}).map(k => esc(k) + ' ' + r.leaveCheck.kinds[k]).join(' · ')}</div>
           <div style="max-height:220px;overflow:auto;background:#fff;border-radius:8px;padding:4px 8px">${r.leaveCheck.issues.map(x => `<div class="issue"><b>${thShort(x.date)}</b> ${esc(x.name)} <span class="muted">${esc(x.code)}</span><br><small>${esc(x.issue)}</small></div>`).join('')}</div>
@@ -1337,7 +1350,7 @@ async function impPick(input) {
   try {
     await loadXLSX();
     const buf = await f.arrayBuffer();
-    IMP.wb = XLSX.read(buf, { type: 'array' });
+    IMP.wb = XLSX.read(buf, { type: 'array', cellStyles: true });
     IMP.file = f.name; IMP.sheets = IMP.wb.SheetNames; IMP.sheet = IMP.sheets[0];
     loading(false);
     impReadSheet();
@@ -1345,18 +1358,53 @@ async function impPick(input) {
 }
 function impReadSheet() {
   const ws = IMP.wb.Sheets[IMP.sheet];
-  IMP.grid = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '', blankrows: false })
+  // อ่านแบบรักษาตำแหน่งแถว/คอลัมน์จริง (blankrows: true) เพื่อให้สีช่องตรงกับค่า
+  const rng = XLSX.utils.decode_range(ws['!ref'] || 'A1');
+  rng.s.r = 0; rng.s.c = 0;
+  IMP.grid = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '', blankrows: true, range: rng })
     .slice(0, 600).map(r => r.slice(0, 120).map(v => String(v == null ? '' : v).trim()));
+  IMP.colors = sheetColors(ws, IMP.grid.length, 120);
+  const ym = detectYmClient(IMP.grid); if (ym) IMP.ym = ym;
   impPreview();
 }
+/** สีพื้นของแต่ละช่อง (#RRGGBB) — ใช้แยก วันลา/ชดเชย (น้ำเงิน), วันหยุดบริษัท (ส้ม), อบรม (เขียวมะกอก) */
+const IDX_COLORS = ['000000', 'FFFFFF', 'FF0000', '00FF00', '0000FF', 'FFFF00', 'FF00FF', '00FFFF', '000000', 'FFFFFF', 'FF0000', '00FF00', '0000FF', 'FFFF00', 'FF00FF', '00FFFF', '800000', '008000', '000080', '808000', '800080', '008080', 'C0C0C0', '808080', '9999FF', '993366', 'FFFFCC', 'CCFFFF', '660066', 'FF8080', '0066CC', 'CCCCFF', '000080', 'FF00FF', 'FFFF00', '00FFFF', '800080', '800000', '008080', '0000FF', '00CCFF', 'CCFFFF', 'CCFFCC', 'FFFF99', '99CCFF', 'FF99CC', 'CC99FF', 'FFCC99', '3366FF', '33CCCC', '99CC00', 'FFCC00', 'FF9900', 'FF6600', '666699', '969696', '003366', '339966', '003300', '333300', '993300', '993366', '333399', '333333'];
+function tintHex(hex, tint) {
+  if (!tint) return hex;
+  return hex.match(/../g).map(h => { let v = parseInt(h, 16); v = tint < 0 ? v * (1 + tint) : v + (255 - v) * tint; return Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0'); }).join('').toUpperCase();
+}
+function sheetColors(ws, nr, nc) {
+  const out = [];
+  let any = false;
+  for (let r = 0; r < nr; r++) {
+    const row = [];
+    for (let c = 0; c < nc; c++) {
+      const cell = ws[XLSX.utils.encode_cell({ r, c })], f = cell && cell.s && (cell.s.fgColor || cell.s.bgColor);
+      let hex = '';
+      if (f && cell.s.patternType && cell.s.patternType !== 'none') {
+        if (f.rgb && /^[0-9A-F]{6,8}$/i.test(f.rgb)) hex = f.rgb.slice(-6).toUpperCase();
+        else if (f.indexed !== undefined && IDX_COLORS[f.indexed]) hex = IDX_COLORS[f.indexed];
+        if (hex) { hex = tintHex(hex, f.tint || 0); any = true; }
+      }
+      row.push(hex ? '#' + hex : '');
+    }
+    out.push(row);
+  }
+  return any ? out : null;
+}
+function detectYmClient(grid) {
+  const M = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+  const txt = grid.slice(0, 8).map(r => r.join(' ')).join(' '), m = M.findIndex(x => txt.includes(x)), y = (txt.match(/(25\d\d|20\d\d)/) || [])[1];
+  return m >= 0 && y ? ((+y > 2400 ? +y - 543 : +y) + '-' + String(m + 1).padStart(2, '0')) : '';
+}
 async function impPreview() {
-  const j = await call('importRoster', { grid: IMP.grid, startYm: IMP.ym, preview: true }, { allowFail: true });
+  const j = await call('importRoster', { grid: IMP.grid, colors: IMP.colors, startYm: IMP.ym, preview: true }, { allowFail: true });
   IMP.res = j; viewImport();
 }
 async function impSave() {
-  const j = await call('importRoster', { grid: IMP.grid, startYm: IMP.ym, preview: false }, { allowFail: true });
+  const j = await call('importRoster', { grid: IMP.grid, colors: IMP.colors, startYm: IMP.ym, preview: false }, { allowFail: true });
   if (!j.ok) return toast(j.error || 'บันทึกไม่สำเร็จ');
-  toast('นำเข้าตารางกะแล้ว ' + j.employees + ' คน ' + j.cells + ' ช่อง', 3500);
+  toast('นำเข้าตารางกะแล้ว ' + j.employees + ' คน ' + j.cells + ' ช่อง' + (j.shiftsAdded && j.shiftsAdded.length ? ' · เพิ่มกะใหม่ ' + j.shiftsAdded.length : '') + (j.holidays && j.holidays.length ? ' · วันหยุดบริษัท ' + j.holidays.length + ' วัน' : ''), 4000);
   S.ros.data = null; S.myShifts = {}; IMP.res = null; IMP.grid = null; IMP.file = ''; IMP.sheets = [];
   loadMe();
 }
