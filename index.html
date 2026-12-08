@@ -114,6 +114,33 @@
   .pill.unpaid{background:var(--bad-soft);color:var(--bad)}
   .req .date.lv{background:#E6F0FB;color:#1E4F8A}
   .req .date.sc{background:#EDE9FE;color:#5B21B6}
+  .code.lvchip{background:#7C3AED!important}
+  .code.lvchip.pend{background:#fff!important;color:#7C3AED;outline:1.5px dashed #7C3AED;outline-offset:-1.5px}
+  .rgrid td.rc{position:relative;cursor:pointer}
+  .rgrid .mk{position:absolute;width:7px;height:7px;border-radius:50%;border:1.5px solid #fff}
+  .rgrid .mk.half{background:#7C3AED;left:1px;bottom:1px}
+  .rgrid .mk.mv{background:#94A3B8;right:1px;bottom:1px}
+  .rgrid .mk.fl{background:var(--bad);right:1px;top:1px}
+  .rgrid tfoot td{font-size:11.5px;color:#7C3AED;font-weight:600}
+  .lvbox{margin-top:10px;padding:10px 12px;border-radius:12px;background:#F3EEFF;font-size:14.5px;line-height:1.5}
+  .lvbox.mv{background:#F1F5F9}
+  .issue{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .dp{display:flex;align-items:center;gap:10px;padding:6px 0;min-width:0;flex:1}
+  .dp .meta{display:flex;flex-direction:column;font-size:15px;min-width:0}
+  .dp .meta small{color:var(--ink3);font-size:12.5px}
+  .dprow{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+  .dprow:last-of-type{border-bottom:0}
+  .mvnote{margin-top:8px;font-size:13px;color:#475569;background:#F1F5F9;border-radius:10px;padding:8px 10px}
+  .pill.เปลี่ยนวันแล้ว{background:#E2E8F0;color:#334155}
+  .pill.lv{background:#F3EEFF;color:#6D28D9}
+  .pill.cx{background:var(--bad-soft);color:var(--bad)}
+  .keyc{align-items:flex-start}
+  .kv{display:flex;align-items:baseline;gap:8px;padding:5px 8px;margin:3px 0;border-radius:8px;background:var(--muted-soft,#F2F4F3);cursor:copy;font-size:14px}
+  .kv span{color:var(--ink3);min-width:84px;font-size:12.5px}
+  .kv b{flex:1;font-weight:600;word-break:break-word}
+  .kv i{font-style:normal;color:var(--ink3);font-size:13px}
+  .kv:active{background:var(--accent-soft)}
+  .daylist .lvline{flex-basis:100%;margin-left:58px;font-size:13px;color:#7C3AED}
   .scsum{margin-top:12px;background:#EDE9FE;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
   .scsum div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .scsum .who2{min-width:64px;font-weight:600;color:#4C1D95}
@@ -229,8 +256,7 @@ const CONFIG = {
   LIFF_ID: '2012970333-4yDsJOmU',
   API_URL: 'https://script.google.com/macros/s/AKfycbzRgiNIqfR-MP1AyEeszzoYbo1u8bAAGojLogPy92xFr70bLC0l6FpbVeou0LfEJZurxA/exec',
 };
-const DEMO = !CONFIG.LIFF_ID || new URLSearchParams(location.search).has('de
-mo');
+const DEMO = !CONFIG.LIFF_ID || new URLSearchParams(location.search).has('demo');
 
 const S = {
   me: null, team: [], cfg: null, profile: null, photos: {}, tab: 'req', myShifts: {}, shiftList: [], depts: [],
@@ -269,6 +295,9 @@ function sheet(html) { closeSheet(); const b = document.createElement('div'); b.
 function closeSheet() { const s = $('#sh'); if (s) s.remove(); }
 const isAppr = () => S.me && (S.me.isApprover || S.me.isAdmin);
 const isAdmin = () => S.me && S.me.isAdmin;
+const isViewer = () => S.me && (S.me.canView || S.me.isApprover || S.me.isAdmin);
+const canKey = () => S.me && S.me.canKey;
+const isClerk = () => S.me && S.me.isClerk;
 const spin = '<div class="empty"><div class="spin" style="margin:0 auto"></div></div>';
 
 /* สีประจำรหัสกะ (มีตัวอักษรกำกับเสมอ ไม่ใช้สีอย่างเดียว) */
@@ -391,6 +420,7 @@ function readTab() {
   if (!q.get('tab') && q.get('liff.state')) { try { q = new URLSearchParams(decodeURIComponent(q.get('liff.state')).replace(/^[^?]*\?/, '')); } catch (e) { /* ignore */ } }
   const t = q.get('tab'), ty = q.get('type'), dt = q.get('date');
   if (t === 'shift') { S.tab = 'ros'; S.ros.view = 'chg'; if (/^\d{4}-\d{2}-\d{2}$/.test(dt || '')) { SCV.date = dt; SCV.code = ''; SCV.peerId = ''; SCV.peers = null; } }
+  else if (t === 'day') { S.tab = 'ros'; S.ros.view = 'day'; }
   else if (t && ['req', 'leave', 'my', 'ros', 'pend', 'data'].includes(t)) S.tab = t;
   if (t === 'leave' && ty) { S.lv.f.type = String(ty).toUpperCase(); S.lv.server = null; }
 }
@@ -439,7 +469,8 @@ function applyMe(j, fromCache) {
   S.lv.year = S.lv.year || t.slice(0, 4);
   if (!S.lv.f.from) { let d = addDays(t, 1); for (let i = 0; i < 14 && S.myShifts[d] && S.myShifts[d].off; i++) d = addDays(d, 1); S.lv.f.from = S.lv.f.to = d; }
   if (!S.form.start) suggestTimes();
-  if (!isAppr() && (S.tab === 'pend' || S.tab === 'data')) S.tab = 'req';
+  if ((!isAppr() && S.tab === 'pend') || (!isViewer() && S.tab === 'data')) S.tab = 'req';
+  if (canKey() && !isAdmin() && !S.data.viewSet) { S.data.view = 'key'; S.data.viewSet = true; }
   if (S.rendered && (same || userBusy())) { updateNav(); return; }
   render(); S.rendered = true;
 }
@@ -485,16 +516,17 @@ const ICONS = {
 function header(minimal) {
   const me = S.me;
   const demo = DEMO ? `<div class="demo-bar">โหมดตัวอย่าง · มุมมอง
-      ${[['A001', 'Admin'], ['S001', 'หัวหน้า'], ['E001', 'พนักงาน'], ['NEW', 'ยังไม่ลงทะเบียน']].map(([k, l]) => `<button class="${DEMO_USER === k ? 'on' : ''}" onclick="demoSwitch('${k}')">${l}</button>`).join('')}</div>` : '';
+      ${[['A001', 'Admin'], ['C001', 'ธุรการ'], ['S001', 'หัวหน้า'], ['E001', 'พนักงาน'], ['NEW', 'ยังไม่ลงทะเบียน']].map(([k, l]) => `<button class="${DEMO_USER === k ? 'on' : ''}" onclick="demoSwitch('${k}')">${l}</button>`).join('')}</div>` : '';
   return demo + `<header>${S.cfg ? `<div class="co">${esc(S.cfg.company)} · ระบบ OT / ลา</div>` : ''}<div class="row">
       ${me ? `<button class="avbtn" onclick="openPhoto(${jsq(me.empId)}, ${jsq(me.name)})" aria-label="เปลี่ยนรูป">${avatar(me.empId, me.name, 46)}<span class="cam">${CAM}</span></button>` : '<span class="av" style="width:46px;height:46px">?</span>'}
       <div><h1>${me ? esc(me.name) : 'ระบบขอ OT'}</h1><div class="sub">${me ? esc(me.empId + ' · ' + (me.position ? me.position + ' · ' : '') + me.dept) : 'กรุณาลงทะเบียน'}</div></div>
-      ${me && !minimal ? `<span class="role">${me.isAdmin ? 'Admin' : me.isApprover ? 'หัวหน้า' : 'พนักงาน'}</span>` : ''}
+      ${me && !minimal ? `<span class="role">${esc(me.roleLabel || (me.isAdmin ? 'Admin' : me.isApprover ? 'หัวหน้า' : 'พนักงาน'))}</span>` : ''}
     </div></header>`;
 }
 function navHtml() {
   const tabs = [['req', 'ขอ OT'], ['leave', 'ลา'], ['my', 'ประวัติ'], ['ros', 'ตารางกะ']];
-  if (isAppr()) tabs.push(['pend', 'อนุมัติ'], ['data', isAdmin() ? 'ข้อมูล' : 'สรุป']);
+  if (isAppr()) tabs.push(['pend', 'อนุมัติ']);
+  if (isViewer()) tabs.push(['data', isAdmin() || isClerk() ? 'ข้อมูล' : 'สรุป']);
   const cnt = S.pend.items ? S.pend.items.length : S.pendCount;
   return '<nav class="tabs">' + tabs.map(([k, l]) =>
     `<button class="${S.tab === k ? 'on' : ''}" onclick="go('${k}')" aria-label="${l}">${ICONS[k]}${l}${k === 'pend' && cnt ? `<span class="cnt">${cnt > 99 ? '99+' : cnt}</span>` : k === 'ros' && S.peerCount ? `<span class="cnt" style="background:#7C3AED">${S.peerCount}</span>` : ''}</button>`).join('') + '</nav>';
@@ -749,6 +781,8 @@ function viewLeave() {
             <span class="bar"><i style="width:${Math.min(100, b.used / tot * 100)}%;background:var(--accent)"></i><i style="width:${Math.min(100, b.pending / tot * 100)}%;background:var(--warn)"></i></span>`}
         </button>`; }).join('')}</div></div>
 
+    ${L.move ? `<div class="alert" style="background:#F3EEFF;border-color:#C4B5FD;color:#4C1D95">↪ <b>เปลี่ยนวันลา ${esc(L.move.id)}</b><br>เดิม: ${esc(L.move.typeName)} · ${leaveWhen(L.move)} (${esc(L.move.status)})<br><small>${L.move.status === 'อนุมัติ' ? 'ใบเดิมยังมีผลจนกว่าวันใหม่จะได้รับอนุมัติ' : 'ใบเดิมจะถูกยกเลิกและใช้วันใหม่แทน'}</small>
+      <div style="margin-top:8px"><button class="btn sm ghost" onclick="S.lv.move=null;viewLeave()">ยกเลิกการเปลี่ยนวัน</button></div></div>` : ''}
     <div class="card"><h2><span class="n">${n++}</span>ประเภทการลา</h2>
       <div class="chips" style="margin-top:0">${bal.map(b => `<button class="chip ${b.code === f.type ? 'on' : ''}" onclick="lvSet('type',${jsq(b.code)})">${esc(b.name)}</button>`).join('')}</div>
       ${!ty.paid ? '<div class="warn-line">ประเภทนี้ไม่ได้รับค่าจ้าง</div>' : ''}</div>
@@ -777,7 +811,7 @@ function viewLeave() {
       ${f.file ? `<div class="filebox">${/^image/.test(f.file.mime) ? `<img src="data:${f.file.mime};base64,${f.file.data}" alt="">` : '<span style="font-size:28px">📄</span>'}<span class="fn">${esc(f.file.name)}<br><small class="muted">${Math.round(f.file.data.length * 0.75 / 1024)} KB</small></span><button class="btn sm ghost" onclick="S.lv.f.file=null;viewLeave()">ลบ</button></div>`
         : `<label class="filebox" style="cursor:pointer"><span style="font-size:26px">📎</span><span class="fn">แตะเพื่อถ่ายรูป / เลือกรูป หรือ PDF<br><small class="muted">รูปจะย่อขนาดอัตโนมัติ · PDF ไม่เกิน 4 MB</small></span><input type="file" accept="image/*,application/pdf" style="display:none" onchange="lvPickFile(this)"></label>`}</div>` : ''}
 
-    <div class="submitbar"><button class="btn" ${calc.error || calc.loading ? 'disabled' : ''} onclick="submitLeave()">ส่งคำขอลา${calc.days ? ' · ' + fmtDays(calc.days) : ''}</button></div>
+    <div class="submitbar"><button class="btn" ${calc.error || calc.loading ? 'disabled' : ''} onclick="submitLeave()">${L.move ? 'ส่งคำขอเปลี่ยนวันลา' : 'ส่งคำขอลา'}${calc.days ? ' · ' + fmtDays(calc.days) : ''}</button></div>
 
     <h3 style="margin:18px 4px 10px;font-size:16px">คำขอลาของฉัน ปีนี้</h3>
     ${list === null ? spin : list.length ? list.slice(0, 30).map(r => leaveCard(r, 'my')).join('') + (list.length > 30 ? `<button class="btn sec" onclick="S.my.kind='leave';go('my')">ดูทั้งหมด (${list.length})</button>` : '') : '<div class="empty"><span class="ic">🌴</span>ยังไม่มีการลาในปีนี้</div>'}`;
@@ -820,13 +854,14 @@ async function lvPickFile(input) {
 async function submitLeave() {
   const f = S.lv.f, ty = lvType();
   if (!ty) return;
-  const j = await call('submitLeave', { type: f.type, mode: f.mode, from: f.from, to: f.mode === 'day' ? (f.to || f.from) : f.from, start: f.start, end: f.end, reason: f.reason.trim(), file: ty.attach ? f.file : null }, { allowFail: true });
+  const mv = S.lv.move;
+  const j = await call(mv ? 'moveLeave' : 'submitLeave', { id: mv ? mv.id : undefined, type: f.type, mode: f.mode, from: f.from, to: f.mode === 'day' ? (f.to || f.from) : f.from, start: f.start, end: f.end, reason: f.reason.trim(), file: ty.attach ? f.file : null }, { allowFail: true });
   if (!j.ok) return sheet(`<h3>❌ ส่งคำขอลาไม่สำเร็จ</h3><p style="color:var(--bad)">${esc(j.error || 'เกิดข้อผิดพลาด')}</p><div class="btns"><button class="btn sec" onclick="closeSheet()">ปิด</button></div>`);
   const r = j.req;
   sheet(`<h3>✅ ส่งคำขอลาแล้ว</h3><div class="res"><div class="ic">🗓️</div><div><b>${esc(r.typeName)}</b> <span class="pill ${esc(r.status)}">${esc(r.status)}</span>
     <small>${esc(r.id)} · ${leaveWhen(r)} · ${fmtDays(r.days)}</small>${j.warning ? `<small style="color:#8A5A12">⚠️ ${esc(j.warning)}</small>` : ''}${j.notice ? `<small>${esc(j.notice)}</small>` : ''}</div></div>
     <div class="btns"><button class="btn" onclick="closeSheet()">ตกลง</button></div>`);
-  Object.assign(f, { reason: '', file: null }); S.lv.server = null; S.lvCache = {};
+  Object.assign(f, { reason: '', file: null }); S.lv.server = null; S.lvCache = {}; S.lv.move = null; S.ros.data = null; RD.data = null;
   await loadLeaves(today().slice(0, 4), true);
   if (S.tab === 'leave') viewLeave();
   if (isAppr()) refreshPending(true);
@@ -848,7 +883,7 @@ function leaveCard(r, mode) {
       <div class="reason">${esc(r.reason)}</div>
       <div class="foot"><span>${esc(r.id)}</span>${r.hasFile ? `<button class="linkbtn" onclick="event.stopPropagation();viewAttach(${jsq(r.id)})">📎 ดูไฟล์แนบ</button>` : ''}
         ${r.by && !isPend(r.status) ? `<span>· ${r.status === 'ยกเลิก' ? 'ยกเลิกโดย' : 'โดย'} ${esc(r.by)}</span>` : ''}${r.note ? `<span>· ${esc(r.note)}</span>` : ''}</div>
-      ${mode === 'my' && isPend(r.status) ? `<div class="actions"><button class="btn sm ghost" onclick="askWithdraw(${jsq(r.id)})">ยกเลิกคำขอ</button></div>` : ''}
+      ${mode === 'my' && (isPend(r.status) || r.status === 'อนุมัติ') ? `<div class="actions">${isPend(r.status) ? `<button class="btn sm ghost" onclick="askWithdraw(${jsq(r.id)})">ยกเลิกคำขอ</button>` : ''}<button class="btn sm sec" onclick="startMoveLeave(${jsq(r.id)})">เปลี่ยนวันลา</button></div>` : ''}
       ${mode === 'pend' ? `<div class="actions"><button class="btn sm sec" onclick="event.stopPropagation();askReject([${jsq(r.id)}])">ไม่อนุมัติ</button><button class="btn sm" onclick="event.stopPropagation();doDecide([${jsq(r.id)}],true)">อนุมัติ</button></div>` : ''}
     </div></div>`;
 }
@@ -889,6 +924,7 @@ async function viewMyLeave() {
 async function viewRos() {
   const v = $('#view'), R = S.ros;
   if (R.view === 'chg') return viewShiftChg();
+  if (R.view === 'day') return viewRosDay();
   if (!R.data || R.data.key !== R.start + R.scope + R.dept) {
     v.innerHTML = rosSeg() + spin;
     const j = await call('roster', { start: R.start, scope: R.scope, dept: R.dept }, { quiet: true });
@@ -897,24 +933,106 @@ async function viewRos() {
     if (S.tab !== 'ros' || R.view === 'chg') return;
   }
   const d = R.data, t = today();
-  const used = {}; d.rows.forEach(r => r.cells.forEach(c => { used[c.code] = c; }));
+  const used = {}; d.rows.forEach(r => r.cells.forEach(c => { if (!(c.leave && !c.leave.time)) used[c.code] = c; }));
   const legend = Object.values(used).sort((a, b) => a.off - b.off || String(a.start).localeCompare(String(b.start))).map(s => `<span>${codeChip(s)} ${esc(s.code)} · ${s.off ? 'วันหยุด' : esc(s.name) + ' ' + esc(s.start) + '–' + esc(s.end)}</span>`).join('');
   const weekLabel = thShort(d.days[0]) + ' – ' + thShort(d.days[6]) + ' ' + (Number(d.days[6].slice(0, 4)) + 543);
   const self = R.scope === 'me' && d.rows[0];
   v.innerHTML = rosSeg() + `
-    ${isAppr() ? `<div class="card" style="padding:10px"><div class="seg">
-      <button class="${R.scope === 'me' ? 'on' : ''}" onclick="S.ros.scope='me';viewRos()">ของฉัน</button>
-      <button class="${R.scope === 'team' ? 'on' : ''}" onclick="S.ros.scope='team';viewRos()">${isAdmin() ? 'ทุกคน' : 'ทีมของฉัน'}</button></div>
-      ${R.scope === 'team' && isAdmin() ? `<select class="inp" style="margin-top:10px" onchange="S.ros.dept=this.value;viewRos()" aria-label="แผนก"><option value="">ทุกแผนก</option>${S.depts.map(x => `<option value="${esc(x.id)}" ${R.dept === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}</div>` : ''}
+    ${scopeSeg(false)}
+    ${!self && d.flags ? `<div class="alert" style="cursor:pointer" onclick="leaveCheckMonth()">⚠️ สัปดาห์นี้มี ${d.flags} ช่องที่ตารางกะไม่ตรงกับใบลา (จุดแดง) — <u>ตรวจทั้งเดือน</u></div>` : ''}
+    ${!self && isViewer() && !d.flags ? `<p style="text-align:right;margin:0 4px 8px"><button class="linkbtn" onclick="leaveCheckMonth()">ตรวจตารางกะกับใบลาทั้งเดือน</button></p>` : ''}
     <div class="monthnav"><button onclick="S.ros.start=addDays(S.ros.start,-7);viewRos()" aria-label="สัปดาห์ก่อน">‹</button>
       <b>${weekLabel}${d.days.includes(t) ? '' : `<br><small style="font-weight:500;color:var(--accent);cursor:pointer" onclick="S.ros.start=monday(today());viewRos()">กลับสัปดาห์นี้</small>`}</b>
       <button onclick="S.ros.start=addDays(S.ros.start,7);viewRos()" aria-label="สัปดาห์ถัดไป">›</button></div>
     ${self ? `<div class="card daylist">${d.days.map((day, i) => { const s = self.cells[i]; return `<div class="d ${day === t ? 'today' : ''}">
-        <div class="w">${TH_D[dow(day)]} ${thShort(day)}${day === t ? '<br><small>วันนี้</small>' : ''}</div>${codeChip(s)}<div>${shiftText(s)}</div>${day >= addDays(t, -(S.cfg.shiftBack || 7)) ? `<button class="chg" onclick="openShiftChg('${day}')">เปลี่ยน</button>` : ''}</div>`; }).join('')}</div>`
+        <div class="w">${TH_D[dow(day)]} ${thShort(day)}${day === t ? '<br><small>วันนี้</small>' : ''}</div>${s.leave && !s.leave.time ? `<span class="code lvchip ${isPend(s.leave.status) ? 'pend' : ''}">ลา</span>` : codeChip(s)}<div>${s.planLeave && !s.leave ? esc(s.name) : shiftText(s)}</div>${day >= addDays(t, -(S.cfg.shiftBack || 7)) ? `<button class="chg" onclick="openShiftChg('${day}')">เปลี่ยน</button>` : ''}
+        ${s.leave ? `<div class="lvline">🧳 ${esc(s.leave.type)}${s.leave.time ? ' ' + esc(s.leave.time) : ''} · ${esc(s.leave.status)}${s.leave.from ? ' · ย้ายมาจาก ' + esc(s.leave.from) : ''}</div>` : ''}${s.moved ? `<div class="lvline" style="color:#64748B">↪ ย้ายวันลาไป ${esc(s.moved.to)}</div>` : ''}</div>`; }).join('')}</div>`
     : `<div class="card" style="padding:10px 8px">${d.rows.length ? `<table class="rgrid"><thead><tr><th>พนักงาน</th>${d.days.map(day => `<th class="${day === t ? 'today' : ''}">${TH_D[dow(day)]}<br>${Number(day.slice(8))}</th>`).join('')}</tr></thead>
-        <tbody>${d.rows.map(r => `<tr><td>${esc(r.name)}<small>${esc(r.dept)}</small></td>${r.cells.map(s => `<td>${codeChip(s)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<div class="empty">ไม่มีพนักงานในขอบเขตนี้</div>'}</div>`}
-    <div class="card"><h2>ความหมายรหัสกะ</h2><div class="legend" style="margin:0;flex-direction:column;gap:8px">${legend}</div>
-      <p class="muted" style="margin:10px 0 0">ต้องการเปลี่ยนกะ? กด "ขอเปลี่ยน/สลับกะ" ด้านบน — อนุมัติแล้วตารางกะจะอัปเดตให้เอง</p></div>`;
+        <tbody>${d.rows.map(r => `<tr><td>${esc(r.name)}<small>${esc(r.dept)}</small></td>${r.cells.map((c, i) => rosCell(c, r, d.days[i])).join('')}</tr>`).join('')}</tbody>
+        ${d.sum ? `<tfoot><tr><td>ลา (คน)</td>${d.sum.map((x, i) => `<td style="cursor:pointer" onclick="RD.date='${d.days[i]}';S.ros.view='day';viewRos()">${x.leave || ''}</td>`).join('')}</tr></tfoot>` : ''}</table>` : '<div class="empty">ไม่มีพนักงานในขอบเขตนี้</div>'}</div>`}
+    <div class="card"><h2>ความหมายรหัสกะ</h2><div class="legend" style="margin:0;flex-direction:column;gap:8px">${legend}
+      <span><span class="code lvchip">ลา</span> ลาทั้งวัน (อนุมัติแล้ว) · <span class="code lvchip pend">ลา</span> รออนุมัติ</span>
+      <span>🟣 ลาบางช่วง · ⚪ ย้ายวันลาออกไปแล้ว${isAppr() ? ' · 🔴 ไม่ตรงใบลา' : ''} — แตะช่องเพื่อดูรายละเอียด</span></div>
+      <p class="muted" style="margin:10px 0 0">ต้องการเปลี่ยนกะ? กด "เปลี่ยนกะ" ด้านบน — อนุมัติแล้วตารางกะจะอัปเดตให้เอง</p></div>`;
+}
+
+/* ---------- ตารางกะ + การลา ---------- */
+function rosCell(c, r, day) {
+  const lv = c.leave, full = lv && !lv.time, pend = lv && isPend(lv.status);
+  const inner = full ? `<span class="code lvchip ${pend ? 'pend' : ''}" title="${esc(lv.type)}">ลา</span>` : codeChip(c);
+  const marks = (lv && lv.time ? '<i class="mk half" title="ลาบางช่วง"></i>' : '') + (c.moved ? '<i class="mk mv" title="ย้ายวันลา"></i>' : '') + (c.flag ? '<i class="mk fl" title="ไม่ตรงใบลา"></i>' : '');
+  return `<td class="rc" onclick="rosCellInfo(${jsq(r.empId)},'${day}')">${inner}${marks}</td>`;
+}
+function rosCellInfo(empId, day) {
+  const d = S.ros.data, r = d.rows.find(x => x.empId === empId), c = r && r.cells[d.days.indexOf(day)];
+  if (!c) return;
+  sheet(`<h3>${esc(r.name)}</h3><p class="muted" style="margin:-6px 0 12px">${esc(r.dept)} · ${thDate(day)}</p>
+    <div class="shiftbox ${c.off ? 'hol' : ''}">${codeChip(c)}<div>${c.planLeave ? 'ตารางลง: ' + esc(c.name) : shiftText(c)}</div></div>
+    ${c.leave ? `<div class="lvbox">🧳 <b>${esc(c.leave.type)}</b>${c.leave.time ? ' ' + esc(c.leave.time) : ' (ทั้งวัน)'} <span class="pill ${esc(c.leave.status)}">${esc(c.leave.status)}</span>
+      ${c.leave.from ? `<br><small>↪ ย้ายมาจาก ${esc(c.leave.from)}</small>` : ''}<br><small class="muted">${esc(c.leave.id)}</small></div>` : ''}
+    ${c.moved ? `<div class="lvbox mv">↪ วันนี้เคยลา (${esc(c.moved.type)}) แต่<b>ย้ายไป ${esc(c.moved.to)}</b> แล้ว<br><small class="muted">${esc(c.moved.id)} → ${esc(c.moved.toId)} · ${esc(c.moved.status)}</small></div>` : ''}
+    ${c.flag ? `<div class="warn-line">⚠️ ${esc(c.flag)}</div>` : ''}
+    <div class="btns"><button class="btn sec" onclick="closeSheet()">ปิด</button></div>`);
+}
+async function leaveCheckMonth() {
+  const m = (S.ros.start || today()).slice(0, 7);
+  const j = await call('leaveCheck', { month: m, dept: S.ros.dept });
+  if (!j.ok) return;
+  sheet(`<h3>ตรวจตารางกะกับใบลา · ${thMonth(m)}</h3>
+    ${j.count ? `<div class="chips" style="margin:0 0 10px">${Object.keys(j.kinds).map(k => `<span class="chip">${esc(k)} ${j.kinds[k]}</span>`).join('')}</div>
+      <div style="max-height:55vh;overflow:auto">${j.issues.map(x => `<div class="issue"><b>${thShort(x.date)}</b> ${esc(x.name)} <span class="muted">${esc(x.code)}</span><br><small>${esc(x.issue)}</small></div>`).join('')}</div>`
+      : '<div class="empty"><span class="ic">✅</span>ตารางกะตรงกับใบลาทั้งเดือน</div>'}
+    <div class="btns"><button class="btn sec" onclick="closeSheet()">ปิด</button></div>`);
+}
+/* ---------- มุมมองรายวัน ---------- */
+const RD = { date: '', data: null };
+async function viewRosDay() {
+  const v = $('#view'), t = today();
+  RD.date = RD.date || t;
+  const key = RD.date + S.ros.scope + S.ros.dept;
+  if (!RD.data || RD.data.key !== key) {
+    v.innerHTML = rosSeg() + spin;
+    const j = await call('rosterDay', { date: RD.date, scope: S.ros.scope === 'me' ? 'dept' : S.ros.scope, dept: S.ros.dept }, { quiet: true });
+    if (!j.ok) { v.innerHTML = rosSeg() + '<div class="empty">' + esc(j.error || 'โหลดไม่ได้') + '</div>'; return; }
+    RD.data = Object.assign(j, { key });
+    if (S.tab !== 'ros' || S.ros.view !== 'day') return;
+  }
+  const d = RD.data, ids = [];
+  const who = (p, extra) => { ids.push(p.empId); return `<div class="dp">${avatar(p.empId, p.name, 34)}<div class="meta">${esc(p.name)}<small>${esc(p.position || p.dept)}${extra ? ' · ' + extra : ''}</small></div></div>`; };
+  v.innerHTML = rosSeg() + `
+    ${scopeSeg(true)}
+    <div class="monthnav"><button onclick="RD.date=addDays(RD.date,-1);viewRosDay()" aria-label="วันก่อน">‹</button>
+      <b>${thDate(d.date)}${d.date === t ? '<br><small style="font-weight:500;color:var(--accent)">วันนี้</small>' : `<br><small style="font-weight:500;color:var(--accent);cursor:pointer" onclick="RD.date=today();viewRosDay()">กลับวันนี้</small>`}</b>
+      <button onclick="RD.date=addDays(RD.date,1);viewRosDay()" aria-label="วันถัดไป">›</button></div>
+    ${d.holiday ? `<div class="alert">🎌 ${esc(d.holiday)} — วันหยุดบริษัท</div>` : ''}
+    <div class="stats">
+      <div class="stat"><small><i class="dot" style="background:var(--ok)"></i>ทำงาน</small><b>${d.working}<em>/${d.total}</em></b></div>
+      <div class="stat"><small><i class="dot" style="background:#7C3AED"></i>ลา</small><b>${d.leave.filter(x => !x.leave.time).length}${d.leave.some(x => x.leave.time) ? `<em>+${d.leave.filter(x => x.leave.time).length} บางช่วง</em>` : ''}</b></div>
+    </div>
+    <div class="card"><h2>🧳 ลา (${d.leave.length})</h2>
+      ${d.leave.length ? d.leave.map(x => `<div class="dprow">${who(x, esc(x.leave.type) + (x.leave.time ? ' ' + esc(x.leave.time) : ' ทั้งวัน') + (x.leave.from ? ' · ย้ายมาจาก ' + esc(x.leave.from) : ''))}<span class="pill ${esc(x.leave.status)}">${esc(x.leave.status)}</span></div>`).join('') : '<p class="muted" style="margin:0">ไม่มีคนลา</p>'}
+      ${d.moved.length ? `<div class="mvnote">${d.moved.map(x => `↪ ${esc(x.name)} ย้ายวันลา (${esc(x.moved.type)}) ไป ${esc(x.moved.to)}`).join('<br>')}</div>` : ''}</div>
+    ${d.groups.map(g => `<div class="card"><h2>${codeChip(g)} ${esc(g.code)} <span class="muted" style="font-weight:400">${esc(g.start)}–${esc(g.end)} · ${g.people.length} คน</span></h2>
+      ${g.people.map(p => who(p, p.partialLeave ? '<b style="color:#7C3AED">ลา ' + esc(p.partialLeave) + '</b>' : '')).join('')}</div>`).join('')}
+    ${d.off.length ? `<div class="card"><h2>😴 หยุด (${d.off.length})</h2>${d.off.map(p => who(p, esc(p.reason))).join('')}</div>` : ''}
+    ${d.flags.length ? `<div class="card"><h2>⚠️ ตารางกะไม่ตรงกับใบลา (${d.flags.length})</h2>${d.flags.map(f => `<div class="issue"><b>${esc(f.name)}</b><br><small>${esc(f.flag)}</small></div>`).join('')}</div>` : ''}`;
+  ensurePhotos(ids);
+}
+function scopeSeg(noMe) {
+  const R = S.ros, opts = (noMe ? [] : [['me', 'ของฉัน']]).concat([['dept', 'แผนก']]).concat(isAppr() || isClerk() ? [['team', isAdmin() ? 'ทุกคน' : isClerk() && !isAppr() ? 'ทุกแผนก' : 'ในความดูแล']] : []);
+  if (noMe && R.scope === 'me') R.scope = 'dept';
+  return `<div class="card" style="padding:10px"><div class="seg">${opts.map(([k, l]) => `<button class="${R.scope === k ? 'on' : ''}" onclick="S.ros.scope='${k}';${noMe ? 'viewRosDay()' : 'viewRos()'}">${l}</button>`).join('')}</div>
+    ${R.scope === 'team' && (isAdmin() || isClerk()) ? `<select class="inp" style="margin-top:10px" onchange="S.ros.dept=this.value;${noMe ? 'viewRosDay()' : 'viewRos()'}" aria-label="แผนก"><option value="">ทุกแผนก</option>${S.depts.map(x => `<option value="${esc(x.id)}" ${R.dept === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}</div>`;
+}
+/* ---------- เปลี่ยนวันลา ---------- */
+function startMoveLeave(id) {
+  const all = Object.values(S.lvCache).flatMap(x => x.items || []), r = all.find(x => x.id === id);
+  if (!r) return;
+  const f = S.lv.f;
+  S.lv.move = r;
+  Object.assign(f, { type: r.typeCode, mode: r.mode === 'รายชั่วโมง' ? 'hour' : 'day', from: r.from, to: r.to, start: r.start || f.start, end: r.end || f.end, reason: r.reason === '-' ? '' : r.reason, file: null });
+  S.lv.server = null; closeSheet && closeSheet();
+  go('leave'); window.scrollTo(0, 0);
 }
 
 /* ==================================================================
@@ -933,8 +1051,9 @@ async function loadPeers(date) {
 }
 function rosSeg() {
   const n = S.peerCount || 0;
-  return `<div class="card" style="padding:10px;margin-top:14px"><div class="seg"><button class="${S.ros.view !== 'chg' ? 'on' : ''}" onclick="S.ros.view='grid';viewRos()">ตารางกะ</button>
-    <button class="${S.ros.view === 'chg' ? 'on' : ''}" onclick="openShiftChg()">ขอเปลี่ยน/สลับกะ${n ? ` <span class="pill" style="background:#7C3AED;color:#fff">${n}</span>` : ''}</button></div></div>`;
+  return `<div class="card" style="padding:10px;margin-top:14px"><div class="seg"><button class="${S.ros.view === 'grid' || !S.ros.view ? 'on' : ''}" onclick="S.ros.view='grid';viewRos()">รายสัปดาห์</button>
+    <button class="${S.ros.view === 'day' ? 'on' : ''}" onclick="S.ros.view='day';viewRos()">รายวัน · ใครลา</button>
+    <button class="${S.ros.view === 'chg' ? 'on' : ''}" onclick="openShiftChg()">เปลี่ยนกะ${n ? ` <span class="pill" style="background:#7C3AED;color:#fff">${n}</span>` : ''}</button></div></div>`;
 }
 function openShiftChg(date) {
   S.ros.view = 'chg';
@@ -1077,14 +1196,96 @@ async function doDecide(ids, approve, note) {
 function viewData() {
   const D = S.data;
   const views = [['dash', 'ภาพรวม'], ['search', 'ค้นหา']];
+  if (canKey()) views.push(['key', 'คีย์ HR']);
   if (isAdmin()) views.push(['people', 'พนักงาน'], ['import', 'นำเข้ากะ']);
+  if (!views.some(x => x[0] === D.view)) D.view = views[0][0];
   $('#view').innerHTML = `<div class="card" style="padding:10px;margin-top:14px"><div class="seg">${views.map(([k, l]) => `<button class="${D.view === k ? 'on' : ''}" onclick="S.data.view='${k}';viewData()">${l}</button>`).join('')}</div>
     ${D.view !== 'people' && D.view !== 'import' ? `<div class="grid2" style="margin-top:10px">
       <div class="monthnav" style="margin:0;box-shadow:none;border:1.5px solid var(--line);padding:2px"><button onclick="S.data.month=addMonth(S.data.month,-1);dataReload()" aria-label="เดือนก่อน">‹</button><b style="font-size:14.5px">${thMonth(D.month)}</b><button onclick="S.data.month=addMonth(S.data.month,1);dataReload()" aria-label="เดือนถัดไป">›</button></div>
-      ${isAdmin() ? `<select class="inp" onchange="S.data.dept=this.value;dataReload()" aria-label="แผนก"><option value="">ทุกแผนก</option>${S.depts.map(x => `<option value="${esc(x.id)}" ${D.dept === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : '<div class="muted" style="align-self:center">เฉพาะทีมของคุณ</div>'}
+      ${isAdmin() || isClerk() ? `<select class="inp" onchange="S.data.dept=this.value;dataReload()" aria-label="แผนก"><option value="">ทุกแผนก</option>${S.depts.map(x => `<option value="${esc(x.id)}" ${D.dept === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : '<div class="muted" style="align-self:center">เฉพาะทีมของคุณ</div>'}
     </div>` : ''}</div><div id="dv"></div>`;
-  ({ dash: viewDash, search: viewSearch, people: viewPeople, import: viewImport })[D.view]();
+  ({ dash: viewDash, search: viewSearch, key: viewKey, people: viewPeople, import: viewImport })[D.view]();
 }
+/* ==================================================================
+ *  ธุรการ: ดึง/เช็คข้อมูลที่อนุมัติแล้วไปคีย์เว็บ HR (ใช้แทน Power Automate ชั่วคราว)
+ * ================================================================== */
+const KEY = { kind: 'all', state: 'todo', data: null, sel: {} };
+async function viewKey() {
+  const v = $('#dv'), D = S.data, k = `${D.month}|${D.dept}|${KEY.kind}|${KEY.state}`;
+  if (!KEY.data || KEY.data.k !== k) {
+    v.innerHTML = spin;
+    const j = await call('keyList', { month: D.month, dept: D.dept, kind: KEY.kind, state: KEY.state }, { quiet: true });
+    if (!j.ok) { v.innerHTML = '<div class="empty">' + esc(j.error || 'โหลดไม่ได้') + '</div>'; return; }
+    KEY.data = Object.assign(j, { k }); KEY.sel = {};
+    if (S.tab !== 'data' || S.data.view !== 'key') return;
+  }
+  const d = KEY.data, sel = d.items.filter(x => KEY.sel[x.requestId]);
+  v.innerHTML = `
+    <div class="card" style="padding:12px">
+      <div class="seg">${[['all', 'ทั้งหมด'], ['ot', 'OT'], ['leave', 'ลา'], ['cancel', 'ยกเลิกลา']].map(([x, l]) => `<button class="${KEY.kind === x ? 'on' : ''}" onclick="KEY.kind='${x}';viewKey()">${l}</button>`).join('')}</div>
+      <div class="chips">${[['todo', 'ยังไม่คีย์', d.counts.todo], ['done', 'คีย์แล้ว', d.counts.done], ['problem', 'มีปัญหา', d.counts.problem], ['all', 'ทุกสถานะ', '']].map(([x, l, n]) =>
+        `<button class="chip ${KEY.state === x ? 'on' : ''}" onclick="KEY.state='${x}';viewKey()">${l}${n !== '' ? ' ' + n : ''}</button>`).join('')}</div>
+      <div class="grid2" style="margin-top:10px"><button class="btn sm sec" onclick="keyDownload('xlsx')" ${d.items.length ? '' : 'disabled'}>⬇️ Excel</button><button class="btn sm sec" onclick="keyDownload('csv')" ${d.items.length ? '' : 'disabled'}>⬇️ CSV</button></div>
+      <p class="muted" style="margin:8px 2px 0">แตะค่าในการ์ดเพื่อคัดลอก แล้วไปวางในเว็บ HR · เสร็จแล้วกด "คีย์แล้ว" (Power Automate จะข้ามรายการนี้)</p></div>
+    ${d.items.length ? `<p style="display:flex;justify-content:space-between;margin:4px 4px 8px"><span class="muted">${d.total} รายการ${d.total > d.items.length ? ' (แสดง ' + d.items.length + ')' : ''}</span>
+      <button class="linkbtn" onclick="keySelAll()">${sel.length === d.items.length ? 'ไม่เลือก' : 'เลือกทั้งหมด'}</button></p>` : ''}
+    ${d.items.length ? d.items.map(keyCard).join('') : `<div class="empty"><span class="ic">${KEY.state === 'todo' ? '✅' : '📭'}</span>${KEY.state === 'todo' ? 'คีย์ครบแล้ว ไม่มีรายการค้าง' : 'ไม่มีรายการ'}</div>`}
+    ${sel.length ? `<div class="submitbar"><div class="btns" style="margin:0"><button class="btn sec" onclick="keyMark(${jsq(sel.map(x => x.requestId))},'problem')">มีปัญหา</button>
+      <button class="btn" onclick="keyMark(${jsq(sel.map(x => x.requestId))},'done')">คีย์แล้ว ${sel.length} รายการ</button></div></div>` : ''}`;
+}
+function keyVal(label, val, note) {
+  if (val === '' || val === undefined || val === null) return '';
+  return `<div class="kv" onclick="event.stopPropagation();copyText(${jsq(String(val))})"><span>${esc(label)}</span><b>${esc(String(val))}${note ? ` <small class="muted" style="font-weight:400">${esc(note)}</small>` : ''}</b><i>⧉</i></div>`;
+}
+function keyCard(x) {
+  const on = !!KEY.sel[x.requestId], src = { OT: ['OT', 'type'], LEAVE: ['ลา', 'lv'], LEAVE_CANCEL: ['ยกเลิกลา', 'cx'] }[x.source] || [x.source, ''];
+  const st = { todo: ['ยังไม่คีย์', 'รออนุมัติ'], done: ['คีย์แล้ว', 'อนุมัติ'], problem: ['มีปัญหา', 'ไม่อนุมัติ'] }[x.state] || ['', ''];
+  const body = x.source === 'OT'
+    ? keyVal('เมนู', x.otMenuType) + keyVal('วันที่', x.otDate) + keyVal('เวลาเริ่ม', x.otStart) + keyVal('เวลาสิ้นสุด', x.otEnd) + keyVal('ชั่วโมง', x.netOt, x.deduct ? `(รวม ${x.rawOt} − พัก ${x.deduct})` : '') + keyVal('เวลากะ', x.workStart ? x.workStart + '-' + x.workEnd : (x.holidayName || (x.isHoliday ? 'วันหยุด' : ''))) + keyVal('เหตุผล', x.reason)
+    : keyVal('ประเภท', x.leaveType + (x.paid === false ? ' (ไม่ได้รับค่าจ้าง)' : '')) + keyVal('ตั้งแต่', x.dateFrom) + keyVal('ถึง', x.dateTo) + keyVal('รูปแบบ', x.period + (x.periodStart ? ' ' + x.periodStart + '-' + x.periodEnd : ''))
+      + keyVal('จำนวนวัน', x.daysUsed) + keyVal('ชั่วโมง', x.period === 'รายชั่วโมง' ? x.hoursUsed : '') + keyVal(x.source === 'LEAVE_CANCEL' ? 'หมายเหตุ' : 'เหตุผล', x.reason) + keyVal('แทนใบลา', x.replacesId);
+  return `<div class="req keyc ${on ? 'sel' : ''}" onclick="KEY.sel[${jsq(x.requestId)}]=!KEY.sel[${jsq(x.requestId)}];viewKey()">
+    <input type="checkbox" ${on ? 'checked' : ''} style="margin-top:4px" tabindex="-1" aria-label="เลือก">
+    <div class="body">
+      <div class="top"><span class="time"><span class="pill ${src[1]}">${src[0]}</span> ${esc(x.empName)}</span><span class="pill ${st[1]}">${st[0]}</span></div>
+      ${keyVal('รหัสพนักงาน', x.empId)}${body}
+      <div class="foot"><span>${esc(x.requestId)}</span><span>· อนุมัติ ${esc(x.approvedBy || '-')} ${esc(x.approvedAt || '')}</span>${x.keyedAt ? `<span>· ${esc(x.keyFlag.replace(/^MANUAL_PROBLEM: /, '⚠️ ').replace(/^(MANUAL_DONE|PA_SYNCED|PA_CANCEL_DONE)$/, 'คีย์แล้ว'))} ${esc(x.keyedAt)}</span>` : ''}</div>
+      <div class="actions">${x.state === 'todo' ? `<button class="btn sm sec" onclick="event.stopPropagation();keyMark([${jsq(x.requestId)}],'problem')">มีปัญหา</button><button class="btn sm" onclick="event.stopPropagation();keyMark([${jsq(x.requestId)}],'done')">${x.source === 'LEAVE_CANCEL' ? 'ยกเลิกในเว็บ HR แล้ว' : 'คีย์แล้ว'}</button>`
+        : `<button class="btn sm ghost" onclick="event.stopPropagation();keyMark([${jsq(x.requestId)}],'todo')">ย้อนเป็นยังไม่คีย์</button>`}</div>
+    </div></div>`;
+}
+function keySelAll() { const d = KEY.data, all = d.items.every(x => KEY.sel[x.requestId]); KEY.sel = {}; if (!all) d.items.forEach(x => { KEY.sel[x.requestId] = true; }); viewKey(); }
+async function keyMark(ids, state) {
+  let reason = '';
+  if (state === 'problem') { reason = prompt('ระบุปัญหา (เช่น ไม่พบพนักงานในเว็บ HR)') || ''; if (!reason) return; }
+  const j = await call('keyMark', { ids, state, reason });
+  if (!j.ok) return;
+  const bad = j.results.filter(r => !r.ok);
+  toast(bad.length ? 'สำเร็จ ' + (ids.length - bad.length) + ' · ไม่สำเร็จ ' + bad.length : state === 'done' ? 'บันทึกว่าคีย์แล้ว ' + ids.length + ' รายการ' : state === 'problem' ? 'บันทึกปัญหาแล้ว' : 'ย้อนสถานะแล้ว');
+  KEY.data = null; viewKey();
+}
+function copyText(t) {
+  const done = () => toast('คัดลอก: ' + (t.length > 30 ? t.slice(0, 30) + '…' : t));
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => fallbackCopy(t, done)); else fallbackCopy(t, done);
+}
+function fallbackCopy(t, done) { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('คัดลอกไม่ได้'); } a.remove(); }
+async function keyDownload(fmt) {
+  const d = KEY.data, head = ['ประเภท', 'เลขที่คำขอ', 'รหัสพนักงาน', 'ชื่อ-สกุล', 'แผนก', 'เมนู OT / ประเภทลา', 'วันที่ / ตั้งแต่', 'ถึง', 'เวลาเริ่ม', 'เวลาสิ้นสุด', 'ชั่วโมงสุทธิ', 'จำนวนวัน', 'รูปแบบ', 'เหตุผล', 'อนุมัติโดย', 'อนุมัติเมื่อ', 'สถานะคีย์'];
+  const rows = d.items.map(x => [x.source === 'OT' ? 'OT' : x.source === 'LEAVE' ? 'ลา' : 'ยกเลิกลา', x.requestId, x.empId, x.empName, x.dept, x.source === 'OT' ? x.otMenuType : x.leaveType,
+    x.otDate || x.dateFrom, x.dateTo || '', x.otStart || x.periodStart || '', x.otEnd || x.periodEnd || '', x.source === 'OT' ? x.netOt : (x.period === 'รายชั่วโมง' ? x.hoursUsed : ''), x.daysUsed || '',
+    x.period || '', x.reason || '', x.approvedBy || '', x.approvedAt || '', { todo: 'ยังไม่คีย์', done: 'คีย์แล้ว', problem: 'มีปัญหา' }[x.state] || '']);
+  const name = 'คีย์HR_' + S.data.month + '_' + KEY.state;
+  if (fmt === 'csv') {
+    const csv = '﻿' + [head].concat(rows).map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+    return dlBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), name + '.csv');
+  }
+  try { await loadXLSX(); } catch (e) { return toast(e.message); }
+  const ws = XLSX.utils.aoa_to_sheet([head].concat(rows)); ws['!cols'] = head.map((h, i) => ({ wch: [8, 14, 12, 22, 22, 26, 12, 12, 9, 9, 10, 9, 10, 30, 18, 18, 10][i] }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'คีย์ HR');
+  dlBlob(new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name + '.xlsx');
+}
+function dlBlob(blob, name) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(u); a.remove(); }, 1500); }
+
 /* ==================================================================
  *  นำเข้าตารางกะ (Admin): อ่าน Excel/CSV ในเครื่อง → ตรวจตัวอย่าง → บันทึกลงแท็บ "ตารางกะ ปปปป-ดด"
  * ================================================================== */
@@ -1104,7 +1305,7 @@ function viewImport() {
   const uc = r ? Object.keys(r.unknownCodes || {}) : [];
   $('#dv').innerHTML = `
     <div class="card"><h2><span class="n">1</span>เลือกไฟล์ตารางกะ</h2>
-      <p class="muted" style="margin:0 0 10px">รองรับ .xlsx .xls .csv — ต้องมีแถววันที่ (1 2 3 …) และคอลัมน์รหัสพนักงานหรือชื่อทางซ้าย ช่องกะใส่ได้ทั้ง 8, 20 (ชั่วโมงเข้างาน), H (วันหยุด) หรือรหัสในแท็บ Shifts</p>
+      <p class="muted" style="margin:0 0 10px">รองรับ .xlsx .xls .csv — ต้องมีแถววันที่ (1 2 3 …) และคอลัมน์รหัสพนักงานหรือชื่อทางซ้าย ช่องกะใส่ได้ทั้ง 8, 20 (ชั่วโมงเข้างาน), H (วันหยุด), รหัสลา เช่น ลป ลก ลพ (ตั้งใน Settings.LEAVE_CODES) หรือรหัสในแท็บ Shifts — ระบบจะตรวจกับใบลาให้</p>
       <label class="lbl" for="impYm">วันที่แรกของตารางอยู่ในเดือน</label>
       <input id="impYm" type="month" class="inp" value="${esc(IMP.ym)}" onchange="IMP.ym=this.value;if(IMP.grid)impPreview()">
       <div style="height:10px"></div>
@@ -1118,6 +1319,11 @@ function viewImport() {
         <tr><td>พนักงานที่พบ</td><td class="n">${r.employees} คน</td></tr>
         <tr><td>จำนวนช่องกะ</td><td class="n">${r.cells} ช่อง</td></tr>
         <tr><td>บันทึกลงแท็บ</td><td class="n">${Object.keys(r.months).map(m => 'ตารางกะ ' + esc(m)).join('<br>')}</td></tr></table>
+        ${r.leaveCheck ? (r.leaveCheck.count ? `<div class="alert" style="margin-top:12px"><b>ตรวจกับใบลา: พบ ${r.leaveCheck.count} จุดที่ไม่ตรงกัน</b>
+          <div style="margin:6px 0">${Object.keys(r.leaveCheck.kinds || {}).map(k => esc(k) + ' ' + r.leaveCheck.kinds[k]).join(' · ')}</div>
+          <div style="max-height:220px;overflow:auto;background:#fff;border-radius:8px;padding:4px 8px">${r.leaveCheck.issues.map(x => `<div class="issue"><b>${thShort(x.date)}</b> ${esc(x.name)} <span class="muted">${esc(x.code)}</span><br><small>${esc(x.issue)}</small></div>`).join('')}</div>
+          <small>บันทึกได้ตามปกติ — แก้ในไฟล์แล้วอัปโหลดใหม่ หรือให้พนักงานยื่นใบลา/เปลี่ยนวันลาในแอป</small></div>`
+          : `<div class="alert" style="margin-top:12px;background:var(--ok-soft,#E2F1EA);border-color:#9fd3bd;color:#0E5A40">✅ ตรวจกับใบลาแล้ว — วันลาในตาราง ${r.leaveCodes || 0} ช่องตรงกับใบลาทั้งหมด</div>`) : ''}
         ${uc.length ? `<div class="alert" style="margin-top:12px"><b>รหัสกะที่ระบบไม่รู้จัก</b>${uc.map(k => esc(k) + ' (' + r.unknownCodes[k] + ' ช่อง)').join(', ')}<br><small>จะถูกบันทึกไว้ แต่ระบบไม่รู้เวลาเข้า-ออก — เพิ่มรหัสในแท็บ Shifts หรือ Settings.OFF_CODES</small></div>` : ''}
         ${r.unknownRows.length ? `<div class="alert" style="margin-top:12px;background:var(--warn-soft);color:#6B4A0E"><b>แถวที่หาพนักงานไม่เจอ ${r.unknownRows.length} แถว (จะข้าม)</b>${r.unknownRows.slice(0, 12).map(x => 'แถว ' + x.row + ': ' + esc(x.text)).join('<br>')}</div>` : ''}
         ${r.sample.length ? `<details style="margin-top:10px"><summary>ตัวอย่างข้อมูลที่อ่านได้</summary><div class="scroll"><table class="tv">${r.sample.map(x => `<tr><td>${esc(x.name)}</td><td>${x.codes.map(esc).join(' ')}</td></tr>`).join('')}</table></div></details>` : ''}
@@ -1155,7 +1361,7 @@ async function impSave() {
   loadMe();
 }
 
-function dataReload() { S.data.dash = null; S.data.search = null; viewData(); }
+function dataReload() { S.data.dash = null; S.data.search = null; KEY.data = null; viewData(); }
 
 async function viewDash() {
   const v = $('#dv'), D = S.data;
@@ -1233,7 +1439,7 @@ const DEMO_DB = (() => {
     E('S001', 'วิชัย ศรีสุข', 'หัวหน้าฝ่ายผลิต', 'PRD', 'D', [0], 'หัวหน้า'), E('S002', 'นงลักษณ์ ทองดี', 'หัวหน้าฝ่ายบรรจุ', 'PCK', 'D', [0], 'หัวหน้า'),
     E('S003', 'ธนพล มีชัย', 'หัวหน้าช่าง', 'MT', 'D', [0], 'หัวหน้า'), E('E001', 'สมชาย ใจดี', 'พนักงานผลิต', 'PRD', 'A', [0]), E('E002', 'มานี รักงาน', 'พนักงานผลิต', 'PRD', 'B', [0]),
     E('E003', 'ปิติ มั่นคง', 'พนักงานผลิต', 'PRD', 'C', [6]), E('E004', 'ชูใจ แสนดี', 'พนักงานบรรจุ', 'PCK', 'D', [0]), E('E005', 'วีระ เก่งกาจ', 'พนักงานบรรจุ', 'PCK', 'D', [0]),
-    E('E006', 'ประยุทธ ขยัน', 'ช่างซ่อมบำรุง', 'MT', 'D', [0]), E('E007', 'กมล สายทอง', 'ช่างไฟฟ้า', 'MT', 'N', [6, 0])];
+    E('E006', 'ประยุทธ ขยัน', 'ช่างซ่อมบำรุง', 'MT', 'D', [0]), E('E007', 'กมล สายทอง', 'ช่างไฟฟ้า', 'MT', 'N', [6, 0]), E('C001', 'ชไมพร ธุรการดี', 'เจ้าหน้าที่ธุรการ', 'HR', 'D', [6, 0], 'ธุรการ')];
   emps.forEach(e => { const d = depts.find(x => x.id === e.deptId); e.approvers = [d.p, d.b].filter(x => x && x !== e.empId); });
   const roster = {}, t = bkkToday(), mon = monday(t);
   roster['E001|' + addDays(mon, 7)] = 'B'; roster['E002|' + addDays(mon, 7)] = 'A'; roster['E004|' + addDays(mon, 5)] = 'OFF'; roster['E006|' + addDays(mon, 6)] = 'D';
@@ -1290,7 +1496,7 @@ async function demoApi(a, d) {
   const me = db.emps.find(e => e.empId === DEMO_USER), admin = me.role === 'admin';
   const appr = admin || me.role === 'หัวหน้า' || db.emps.some(e => e.approvers.includes(me.empId));
   const team = admin ? db.emps : db.emps.filter(e => e.approvers.includes(me.empId));
-  const scope = new Set(team.map(e => e.empId).concat(me.empId));
+  const clerk = me.role === 'ธุรการ', scope = new Set((clerk ? db.emps : team).map(e => e.empId).concat(me.empId));
   const live = r => r.status === 'อนุมัติ' || r.status === 'รออนุมัติ';
   const name = id => (db.emps.find(e => e.empId === id) || {}).name || id;
   const wk = d => monday(d);
@@ -1303,17 +1509,38 @@ async function demoApi(a, d) {
     let n = 0; for (let x = d.from; x <= (d.to || d.from); x = addDays(x, 1)) if (!db.shiftOf(me, x).off) n++;
     return n ? { ok: true, ty, days: n, hours: n * 8, workDays: n, mode: 'เต็มวัน', from: d.from, to: d.to || d.from } : { ok: false, error: 'ช่วงที่เลือกเป็นวันหยุดทั้งหมด' }; };
   const canLv = r => r.empId !== me.empId && (admin || db.emps.find(e => e.empId === r.empId).approvers.includes(me.empId));
+  const demoPeople = (scope, dept) => { let p = scope === 'team' && (appr || me.role === 'ธุรการ') ? (admin || me.role === 'ธุรการ' ? db.emps : team.concat(me)) : scope === 'dept' ? db.emps.filter(e => e.deptId === me.deptId) : [me];
+    if (dept) p = p.filter(e => e.deptId === dept); return p.filter((e, i, a) => a.indexOf(e) === i).sort((x, y) => (x.dept + x.empId).localeCompare(y.dept + y.empId)); };
+  const demoCell = (e, x) => { const s = Object.assign({}, db.shiftOf(e, x)), lv = db.lvs.find(r => r.empId === e.empId && r.from <= x && r.to >= x && (/^รอ/.test(r.status) || r.status === 'อนุมัติ'));
+    const mv = !lv && db.lvs.find(r => r.empId === e.empId && r.from <= x && r.to >= x && (r.status === 'เปลี่ยนวันแล้ว' || /เปลี่ยนวันเป็น/.test(r.note || '')));
+    if (lv) s.leave = { id: lv.id, type: lv.typeName, code: lv.typeCode, status: lv.status, time: lv.mode === 'รายชั่วโมง' ? lv.start + '-' + lv.end : '', from: lv.repl ? (db.lvs.find(o => o.id === lv.repl) || {}).from || '' : '' };
+    if (mv) { const n = db.lvs.find(r => r.repl === mv.id); if (n) s.moved = { id: mv.id, type: mv.typeName, to: thDate(n.from), toId: n.id, status: n.status }; }
+    if (lv && lv.status === 'อนุมัติ' && !s.leave.time && !s.off && appr) s.flag = 'มีใบลา (' + lv.typeName + ') แต่ตารางยังลงกะ ' + s.code;
+    return s; };
   switch (a) {
     case 'me': { const my = {}; for (let i = -31; i <= 31; i++) { const x = addDays(t, i); my[x] = db.shiftOf(me, x); }
-      return { ok: true, me: { photo: (db.photos || {})[me.empId] || '', empId: me.empId, name: me.name, position: me.position, dept: me.dept, isApprover: appr && !admin || me.role === 'หัวหน้า', isAdmin: admin, approvers: me.approvers.map(name) },
+      return { ok: true, me: { photo: (db.photos || {})[me.empId] || '', empId: me.empId, name: me.name, position: me.position, dept: me.dept, isApprover: appr && !admin || me.role === 'หัวหน้า', isAdmin: admin, isClerk: me.role === 'ธุรการ', canView: appr || me.role === 'ธุรการ', canKey: admin || me.role === 'ธุรการ',
+        roleLabel: admin ? 'Admin' : me.role === 'ธุรการ' ? 'ธุรการ' : me.role === 'หัวหน้า' ? (me.empId === 'M001' ? 'ผู้จัดการ' : 'เจ้าหน้าที่') : 'พนักงาน', approvers: me.approvers.map(name) },
         team: appr ? team.filter(e => e.empId !== me.empId) : [], myShifts: my, shifts: db.shifts, depts: db.depts.map(x => ({ id: x.id, name: x.name })),
         config: { otBreak: [[5, 1], [2.5, 0.5]], approvalSteps: 2, shiftBack: 7, shiftAhead: 60, swapConsent: true, company: 'บริษัท ตัวอย่าง จำกัด', maxHours: 16, backDays: 31, aheadDays: 31, weeklyCap: CAP, reasons: db.reasons, blockOverlap: true, today: t,
           otTypes: db.otTypes, hoursPerDay: 8, leaveBreak: ['12:00', '13:00'], leaveBack: 60, leaveAhead: 365 },
         leave: balance(me, t.slice(0, 4)), peerCount: db.scs.filter(r => r.peerId === me.empId && r.status === 'รอเพื่อนตอบรับ').length, pendingCount: appr ? db.reqs.concat(db.lvs, db.scs).filter(r => r.status === 'รออนุมัติ' && canLv(r)).length : 0 }; }
     case 'shiftOn': { const map = {}; team.concat(me).forEach(e => map[e.empId] = db.shiftOf(e, d.date)); return { ok: true, date: d.date, map }; }
     case 'roster': { const days = Array.from({ length: 7 }, (_, i) => addDays(d.start, i));
-      let ppl = d.scope === 'team' && appr ? (admin ? team : team.concat(me)) : [me]; if (d.dept) ppl = ppl.filter(e => e.deptId === d.dept);
-      return { ok: true, days, rows: ppl.slice().sort((x, y) => (x.dept + x.empId).localeCompare(y.dept + y.empId)).map(e => ({ empId: e.empId, name: e.name, dept: e.dept, cells: days.map(x => db.shiftOf(e, x)) })) }; }
+      const rows = demoPeople(d.scope, d.dept).map(e => ({ empId: e.empId, name: e.name, dept: e.dept, cells: days.map(x => demoCell(e, x)) }));
+      return { ok: true, days, rows, sum: days.map((x, i) => ({ leave: rows.filter(r => r.cells[i].leave && !r.cells[i].leave.time).length })), flags: appr ? rows.reduce((a, r) => a + r.cells.filter(c => c.flag).length, 0) : 0 }; }
+    case 'rosterDay': { const ppl = demoPeople(d.scope || 'dept', d.dept), out = { ok: true, date: d.date, holiday: '', total: ppl.length, working: 0, groups: [], leave: [], off: [], moved: [], flags: [] }, g = {};
+      ppl.forEach(e => { const c = demoCell(e, d.date), who = { empId: e.empId, name: e.name, dept: e.dept, position: e.role };
+        if (c.flag && appr) out.flags.push(Object.assign({ flag: c.flag }, who)); if (c.moved) out.moved.push(Object.assign({ moved: c.moved }, who));
+        if (c.leave) out.leave.push(Object.assign({ leave: c.leave }, who)); if (c.leave && !c.leave.time) return;
+        if (c.off) { out.off.push(Object.assign({ reason: 'วันหยุด' }, who)); return; }
+        (g[c.code] = g[c.code] || Object.assign({}, c, { people: [] })).people.push(Object.assign({ partialLeave: c.leave ? c.leave.time : '' }, who)); out.working++; });
+      out.groups = Object.values(g).sort((a, b) => String(a.start).localeCompare(String(b.start))); return out; }
+    case 'leaveCheck': { const issues = []; const m = d.month || t.slice(0, 7); demoPeople('team').forEach(e => { for (let i = 1; i <= 31; i++) { const x = m + '-' + String(i).padStart(2, '0'); const c = demoCell(e, x); if (c.flag) issues.push({ date: x, name: e.name, code: c.code, issue: c.flag }); } });
+      const kinds = {}; issues.forEach(x => { kinds[x.issue.split(' (')[0]] = (kinds[x.issue.split(' (')[0]] || 0) + 1; }); return { ok: true, count: issues.length, kinds, issues }; }
+    case 'moveLeave': { const old = db.lvs.find(x => x.id === d.id && x.empId === me.empId); if (!old) return { ok: false, error: 'ไม่พบใบลาเดิม' };
+      const res = await demoApi('submitLeave', Object.assign({}, d, { _skipClash: old.id })); if (!res.ok) return res;
+      res.req.repl = old.id; res.req.note = 'ย้ายจาก ' + thDate(old.from); if (old.status !== 'อนุมัติ') { old.status = 'ยกเลิก'; old.note = 'เปลี่ยนวันเป็น ' + res.req.id; } return res; }
     case 'submit': { const ids = d.empIds && d.empIds.length ? d.empIds : [me.empId], h = calcHours(d.start, d.end);
       return { ok: true, results: ids.map(id => { const e = db.emps.find(x => x.empId === id), s = db.shiftOf(e, d.date);
         const sm = {}; [-1, 0, 1].forEach(k => { const x = addDays(d.date, k); sm[x] = db.shiftOf(e, x); });
@@ -1339,10 +1566,22 @@ async function demoApi(a, d) {
       db.scs.push(r); return { ok: true, req: r, notice: p ? 'ส่งคำขอให้ ' + p.name + ' ตอบรับแล้ว — จำลอง' : 'ส่งแจ้งเตือนถึงผู้อนุมัติ (' + name(me.approvers[0]) + ') แล้ว — จำลอง' }; }
     case 'peerReply': { const r = db.scs.find(x => x.id === d.id && x.peerId === me.empId && x.status === 'รอเพื่อนตอบรับ'); if (!r) return { ok: false, error: 'ไม่พบคำขอ' };
       if (d.accept) r.status = 'รออนุมัติ'; else { r.status = 'ไม่อนุมัติ'; r.by = me.name; r.note = 'เพื่อนไม่ตกลงสลับกะ'; } return { ok: true, req: r }; }
+    case 'keyList': { if (!(admin || me.role === 'ธุรการ')) return { ok: false, error: 'เฉพาะ Admin / ธุรการ' };
+      const fd = x => x ? x.slice(8, 10) + '/' + x.slice(5, 7) + '/' + x.slice(0, 4) : '';
+      const recs = db.reqs.filter(r => r.status === 'อนุมัติ').map(r => ({ source: 'OT', requestId: r.id, empId: r.empId, empName: r.name, dept: r.dept, date: r.date, otDate: fd(r.date), otStart: r.start, otEnd: r.end,
+        rawOt: r.hours, deduct: r.hours >= 5 ? 1 : r.hours >= 2.5 ? 0.5 : 0, netOt: r.hours - (r.hours >= 5 ? 1 : r.hours >= 2.5 ? 0.5 : 0), otMenuType: r.type === db.otTypes[0] ? '(S) ขอโอทีก่อนเริ่มงาน' : '(E) ขอโอทีหลังเลิกงาน', reason: r.reason, approvedBy: r.by, approvedAt: fd(r.date), state: r.key || 'todo', keyFlag: r.keyFlag || '', keyedAt: r.keyAt || '' }))
+        .concat(db.lvs.filter(r => r.status === 'อนุมัติ').map(r => ({ source: 'LEAVE', requestId: r.id, empId: r.empId, empName: r.name, dept: r.dept, date: r.from, leaveType: r.typeName, paid: r.paid, dateFrom: fd(r.from), dateTo: fd(r.to),
+          period: r.mode, periodStart: r.start, periodEnd: r.end, daysUsed: r.days, hoursUsed: r.hours, reason: r.reason, approvedBy: r.by, approvedAt: fd(r.from), state: r.key || 'todo', keyFlag: r.keyFlag || '', keyedAt: r.keyAt || '' })))
+        .filter(x => !d.month || x.date.startsWith(d.month));
+      const cnt = st => recs.filter(x => x.state === st).length;
+      const items = recs.filter(x => (d.state === 'all' || x.state === (d.state || 'todo')) && (d.kind === 'all' || !d.kind || (d.kind === 'ot' ? x.source === 'OT' : d.kind === 'leave' ? x.source === 'LEAVE' : false)));
+      return { ok: true, counts: { todo: cnt('todo'), done: cnt('done'), problem: cnt('problem') }, total: items.length, items }; }
+    case 'keyMark': { const at = new Date().toLocaleString('th-TH') + ' โดย ' + me.name; return { ok: true, results: d.ids.map(id => { const r = db.reqs.concat(db.lvs).find(x => x.id === id); if (!r) return { id, ok: false };
+      r.key = d.state === 'todo' ? '' : d.state; r.keyFlag = d.state === 'problem' ? 'MANUAL_PROBLEM: ' + d.reason : d.state === 'done' ? 'MANUAL_DONE' : ''; r.keyAt = r.key ? at : ''; return { id, ok: true }; }) }; }
     case 'pending': return { ok: true, items: appr ? db.reqs.concat(db.lvs, db.scs).filter(r => r.status === 'รออนุมัติ' && canLv(r)) : [] };
     case 'leaveCalc': { const r = lvCalc(d); if (!r.ok) return r; const b = balance(me, d.from.slice(0, 4)).find(x => x.code === d.type); return { ok: true, days: r.days, hours: r.hours, workDays: r.workDays, over: b.remain !== null && r.days > b.remain ? 'เกินสิทธิ์' : '' }; }
     case 'submitLeave': { const r = lvCalc(d); if (!r.ok) return r;
-      const clash = db.lvs.find(x => x.empId === me.empId && live(x) && x.from <= r.to && r.from <= x.to); if (clash) return { ok: false, error: 'ช่วงเวลานี้ทับกับคำขอลา ' + clash.id };
+      const clash = db.lvs.find(x => x.empId === me.empId && x.id !== d._skipClash && live(x) && x.from <= r.to && r.from <= x.to); if (clash) return { ok: false, error: 'ช่วงเวลานี้ทับกับคำขอลา ' + clash.id };
       const b = balance(me, r.from.slice(0, 4)).find(x => x.code === d.type), warn = b.remain !== null && r.days > b.remain ? 'เกินสิทธิ์คงเหลือ (เหลือ ' + fmtDays(b.remain) + ')' : '';
       const req = { kind: 'leave', id: 'LV' + t.slice(2, 4) + t.slice(5, 7) + '-' + String(db.lseq++).padStart(5, '0'), empId: me.empId, name: me.name, dept: me.dept, typeCode: r.ty.code, typeName: r.ty.name, mode: r.mode,
         from: r.from, to: r.to, start: d.mode === 'hour' ? d.start : '', end: d.mode === 'hour' ? d.end : '', days: r.days, hours: r.hours, paid: r.ty.paid, reason: d.reason || '-', hasFile: !!(d.file && d.file.data), file: d.file, status: 'รออนุมัติ', by: '', note: warn };
@@ -1353,6 +1592,7 @@ async function demoApi(a, d) {
       const c = document.createElement('canvas'); c.width = 600; c.height = 380; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 600, 380); g.fillStyle = '#14342B'; g.font = 'bold 28px Sarabun, sans-serif'; g.fillText('ใบรับรองแพทย์ (ตัวอย่าง)', 40, 70); g.font = '20px Sarabun, sans-serif'; g.fillText('ชื่อผู้ป่วย: ' + r.name, 40, 130); g.fillText('วันที่: ' + thDate(r.from), 40, 170); g.fillText('ความเห็นแพทย์: ควรพักรักษาตัว ' + fmtDays(r.days), 40, 210);
       return { ok: true, name: 'medcert.jpg', mime: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.8).split(',')[1] }; }
     case 'decide': return { ok: true, results: d.ids.map(id => { const r = db.reqs.concat(db.lvs, db.scs).find(x => x.id === id);
+      if (r && r.kind === 'leave' && d.approve && r.repl) { const o = db.lvs.find(x => x.id === r.repl); if (o && o.status === 'อนุมัติ') { o.status = 'เปลี่ยนวันแล้ว'; o.note = 'ย้ายไป ' + r.id; } }
       if (r && r.kind === 'shift' && d.approve && r.status === 'รออนุมัติ') { db.roster[r.empId + '|' + r.date] = r.newCode; if (r.peerId) db.roster[r.peerId + '|' + r.date] = r.oldCode; } if (!r || r.status !== 'รออนุมัติ') return { id, ok: false, error: 'ถูกดำเนินการแล้ว' }; r.status = d.approve ? 'อนุมัติ' : 'ไม่อนุมัติ'; r.by = me.name; r.note = d.note || ''; return { id, ok: true }; }) };
     case 'withdraw': { const r = db.reqs.concat(db.lvs, db.scs).find(x => x.id === d.id && x.empId === me.empId); if (!r || !/^รอ/.test(r.status)) return { ok: false, error: 'ยกเลิกไม่ได้' }; r.status = 'ยกเลิก'; r.by = me.name; r.note = 'พนักงานยกเลิกเอง'; return { ok: true }; }
     case 'search': case 'dashboard': {
