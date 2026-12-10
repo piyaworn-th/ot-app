@@ -1315,6 +1315,8 @@ function viewImport() {
   const r = IMP.res;
   const uc = r ? Object.keys(r.unknownCodes || {}) : [];
   $('#dv').innerHTML = `
+    ${S.me.uploadUrl ? `<div class="alert" style="background:#F2F7F5;border-color:#C7DDD3;color:#14342B">💻 อัปโหลดจากคอมพิวเตอร์ได้ที่ลิงก์นี้ (สำหรับ HR/Admin เท่านั้น อย่าส่งต่อ)
+      <div class="grid2" style="margin-top:8px"><button class="btn sm sec" onclick="copyText(S.me.uploadUrl)">คัดลอกลิงก์</button><button class="btn sm sec" onclick="window.open(S.me.uploadUrl,'_blank')">เปิดลิงก์</button></div></div>` : ''}
     <div class="card"><h2><span class="n">1</span>เลือกไฟล์ตารางกะ</h2>
       <p class="muted" style="margin:0 0 10px">รองรับ .xlsx .xls .csv — ต้องมีแถววันที่ (1 2 3 …) และคอลัมน์รหัสพนักงานหรือชื่อทางซ้าย ช่องกะใส่ได้ทั้ง 8, 20 (ชั่วโมงเข้างาน), H (วันหยุด), รหัสลา เช่น ลป ลก ลพ (ตั้งใน Settings.LEAVE_CODES) หรือรหัสในแท็บ Shifts — ระบบจะตรวจกับใบลาให้</p>
       <label class="lbl" for="impYm">วันที่แรกของตารางอยู่ในเดือน</label>
