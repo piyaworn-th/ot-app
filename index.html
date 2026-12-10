@@ -421,6 +421,7 @@ function readTab() {
   const t = q.get('tab'), ty = q.get('type'), dt = q.get('date');
   if (t === 'shift') { S.tab = 'ros'; S.ros.view = 'chg'; if (/^\d{4}-\d{2}-\d{2}$/.test(dt || '')) { SCV.date = dt; SCV.code = ''; SCV.peerId = ''; SCV.peers = null; } }
   else if (t === 'day') { S.tab = 'ros'; S.ros.view = 'day'; }
+  else if (t === 'upload') { S.tab = 'data'; S.data.view = 'import'; S.data.viewSet = true; }
   else if (t && ['req', 'leave', 'my', 'ros', 'pend', 'data'].includes(t)) S.tab = t;
   if (t === 'leave' && ty) { S.lv.f.type = String(ty).toUpperCase(); S.lv.server = null; }
 }
@@ -445,16 +446,24 @@ async function boot() {
 }
 function syncBadge(on) { let b = $('#sync'); if (on && !b) { b = document.createElement('div'); b.id = 'sync'; b.className = 'sync'; b.textContent = 'กำลังอัปเดต…'; document.body.appendChild(b); } if (!on && b) b.remove(); }
 async function loadMe() {
-  const j = await api('me', { pic: S.pic || '' });
+  const j = await api('boot', { pic: S.pic || '' });   // ครั้งเดียวได้ครบ: ข้อมูลฉัน + ประวัติ + วันลา + รออนุมัติ + เปลี่ยนกะ
   if (!j.ok && j.code === 'NOT_REGISTERED') { lsSet(LS_KEY, null); S.me = null; S.diag = { uid: j.uid, version: j.version }; return renderRegister(); }
   if (!j.ok) throw new Error(j.error);
   if (!DEMO) lsSet(LS_KEY, j);
   applyMe(j, false);
   prefetch();
 }
+/** เติมข้อมูลที่มากับ boot ลงหน้าต่าง ๆ ทันที (ไม่ต้องเรียกเซิร์ฟเวอร์ซ้ำ) */
+function applyBoot(j) {
+  if (j.myList) S.my.items = j.myList;
+  if (j.myLeaves && j.myLeaves.ok) S.lvCache[j.myLeaves.year] = j.myLeaves;
+  if (j.myShiftReqs && j.myShiftReqs.ok) { SCV.data = j.myShiftReqs; S.peerCount = j.myShiftReqs.toMe.length; }
+  if (j.pending && j.pending.ok) S.pend.items = j.pending.items;
+}
 function applyMe(j, fromCache) {
+  applyBoot(j);
   S.diag = { uid: j.uid, version: j.version };
-  const sig = JSON.stringify([j.me, j.config, j.leave, j.team, j.myShifts]);
+  const sig = JSON.stringify([j.me, j.config, j.leave, j.team, j.myShifts, j.myList && j.myList.length, j.pending && j.pending.items.length, j.myLeaves && j.myLeaves.items.length, j.myShiftReqs && j.myShiftReqs.items.length]);
   const same = S.meSig === sig;
   S.meSig = sig;
   S.me = j.me; S.photos[j.me.empId] = j.me.photo || S.pic || S.photos[j.me.empId] || '';
@@ -475,10 +484,10 @@ function applyMe(j, fromCache) {
   render(); S.rendered = true;
 }
 /** โหลดข้อมูลที่น่าจะใช้ต่อไว้ล่วงหน้า (ทำพร้อมกัน ไม่บล็อกหน้าจอ) */
-function prefetch() {
+function prefetch() {   // boot ให้มาครบแล้ว — เรียกเพิ่มเฉพาะส่วนที่ขาด
   if (!S.my.items) call('myList', {}, { quiet: true, allowFail: true }).then(j => { if (j.ok) { S.my.items = j.items; if (S.tab === 'my' && S.my.kind === 'ot' && !userBusy()) viewMy(); } });
-  loadLeaves(today().slice(0, 4), true).then(() => { if ((S.tab === 'leave' || (S.tab === 'my' && S.my.kind === 'leave')) && !userBusy()) render(); });
-  if (isAppr()) refreshPending(true);
+  if (!S.lvCache[today().slice(0, 4)]) loadLeaves(today().slice(0, 4), true).then(() => { if ((S.tab === 'leave' || (S.tab === 'my' && S.my.kind === 'leave')) && !userBusy()) render(); });
+  if (isAppr() && !S.pend.items) refreshPending(true);
 }
 function suggestTimes() {
   const s = S.myShifts[S.form.date];
@@ -938,6 +947,7 @@ async function viewRos() {
   const weekLabel = thShort(d.days[0]) + ' – ' + thShort(d.days[6]) + ' ' + (Number(d.days[6].slice(0, 4)) + 543);
   const self = R.scope === 'me' && d.rows[0];
   v.innerHTML = rosSeg() + `
+    ${isAdmin() ? `<button class="btn" style="margin-bottom:12px" onclick="openUpload()">📤 อัปโหลดตารางกะ (ไฟล์ Excel)</button>` : ''}
     ${scopeSeg(false)}
     ${!self && d.flags ? `<div class="alert" style="cursor:pointer" onclick="leaveCheckMonth()">⚠️ สัปดาห์นี้มี ${d.flags} ช่องที่ตารางกะไม่ตรงกับใบลา (จุดแดง) — <u>ตรวจทั้งเดือน</u></div>` : ''}
     ${!self && isViewer() && !d.flags ? `<p style="text-align:right;margin:0 4px 8px"><button class="linkbtn" onclick="leaveCheckMonth()">ตรวจตารางกะกับใบลาทั้งเดือน</button></p>` : ''}
@@ -1049,6 +1059,7 @@ async function loadPeers(date) {
   const j = await call('peers', { date }, { quiet: true, allowFail: true });
   if (j.ok && SCV.date === date) { SCV.peers = j; if (S.tab === 'ros' && S.ros.view === 'chg' && !userBusy()) viewShiftChg(); }
 }
+function openUpload() { S.data.view = 'import'; S.data.viewSet = true; go('data'); }
 function rosSeg() {
   const n = S.peerCount || 0;
   return `<div class="card" style="padding:10px;margin-top:14px"><div class="seg"><button class="${S.ros.view === 'grid' || !S.ros.view ? 'on' : ''}" onclick="S.ros.view='grid';viewRos()">รายสัปดาห์</button>
@@ -1197,7 +1208,7 @@ function viewData() {
   const D = S.data;
   const views = [['dash', 'ภาพรวม'], ['search', 'ค้นหา']];
   if (canKey()) views.push(['key', 'คีย์ HR']);
-  if (isAdmin()) views.push(['people', 'พนักงาน'], ['import', 'นำเข้ากะ']);
+  if (isAdmin()) views.push(['import', '📤 อัปโหลดกะ'], ['people', 'พนักงาน']);
   if (!views.some(x => x[0] === D.view)) D.view = views[0][0];
   $('#view').innerHTML = `<div class="card" style="padding:10px;margin-top:14px"><div class="seg">${views.map(([k, l]) => `<button class="${D.view === k ? 'on' : ''}" onclick="S.data.view='${k}';viewData()">${l}</button>`).join('')}</div>
     ${D.view !== 'people' && D.view !== 'import' ? `<div class="grid2" style="margin-top:10px">
@@ -1566,6 +1577,9 @@ async function demoApi(a, d) {
     if (lv && lv.status === 'อนุมัติ' && !s.leave.time && !s.off && appr) s.flag = 'มีใบลา (' + lv.typeName + ') แต่ตารางยังลงกะ ' + s.code;
     return s; };
   switch (a) {
+    case 'boot': { const m = await demoApi('me', d); if (!m.ok) return m;
+      m.myList = (await demoApi('myList', {})).items; m.myLeaves = await demoApi('myLeaves', { year: t.slice(0, 4) }); m.myShiftReqs = await demoApi('myShiftReqs', {});
+      if (appr) m.pending = await demoApi('pending', {}); return m; }
     case 'me': { const my = {}; for (let i = -31; i <= 31; i++) { const x = addDays(t, i); my[x] = db.shiftOf(me, x); }
       return { ok: true, me: { photo: (db.photos || {})[me.empId] || '', empId: me.empId, name: me.name, position: me.position, dept: me.dept, isApprover: appr && !admin || me.role === 'หัวหน้า', isAdmin: admin, isClerk: me.role === 'ธุรการ', canView: appr || me.role === 'ธุรการ', canKey: admin || me.role === 'ธุรการ',
         roleLabel: admin ? 'Admin' : me.role === 'ธุรการ' ? 'ธุรการ' : me.role === 'หัวหน้า' ? (me.empId === 'M001' ? 'ผู้จัดการ' : 'เจ้าหน้าที่') : 'พนักงาน', approvers: me.approvers.map(name) },
