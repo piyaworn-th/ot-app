@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14342B">
+<meta name="theme-color" content="#0B3B4F">
 <title>ระบบขอ OT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,11 +15,11 @@
 <style>
   /* ฟอนต์ Sarabun = ฟอนต์ไทยแบบมีหัว อ่านง่ายบนมือถือ */
   :root{
-    --bg:#F4F2EC; --surface:#FFFFFF; --ink:#18221E; --ink2:#55605A; --ink3:#89938D; --line:#E3E0D7;
-    --brand:#14342B; --accent:#0E7C5A; --accent-soft:#E2F1EA;
-    --ok:#0E7C5A; --ok-soft:#E2F1EA; --warn:#B7791F; --warn-soft:#FBF0DC; --bad:#C2412D; --bad-soft:#FBE7E2;
-    --muted:#6B7280; --muted-soft:#EEEEEC; --hol:#7C3AED; --hol-soft:#F1EBFE;
-    --r:14px; --shadow:0 1px 2px rgba(20,52,43,.06),0 4px 14px rgba(20,52,43,.06);
+    --bg:#F2F5F7; --surface:#FFFFFF; --ink:#0F1E2A; --ink2:#4A5A68; --ink3:#8593A0; --line:#E1E7EC;
+    --brand:#0B3B4F; --brand2:#127A86; --accent:#0E7490; --accent-soft:#E0F2F6;
+    --ok:#0F8A6A; --ok-soft:#DFF5EC; --warn:#C27C0E; --warn-soft:#FDF2DC; --bad:#D1435B; --bad-soft:#FCE8EC;
+    --muted:#64748B; --muted-soft:#EAEFF3; --hol:#6D5BD0; --hol-soft:#EEEBFC;
+    --r:16px; --shadow:0 1px 2px rgba(11,59,79,.05),0 6px 18px rgba(11,59,79,.07);
     --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
@@ -28,10 +28,10 @@
   button{cursor:pointer}
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-  header{background:var(--brand);color:#fff;padding:calc(14px + var(--safe-t)) 18px 22px}
+  header{background:linear-gradient(135deg,var(--brand) 0%,var(--brand2) 100%);color:#fff;padding:calc(14px + var(--safe-t)) 18px 24px;border-radius:0 0 22px 22px}
   header .co{font-size:12.5px;opacity:.7;margin-bottom:6px}
   header .row{display:flex;align-items:center;gap:12px}
-  .av{display:inline-grid;place-items:center;border-radius:50%;background:#D7E6DF;color:#14342B;font-weight:700;flex:none;overflow:hidden;line-height:1}
+  .av{display:inline-grid;place-items:center;border-radius:50%;background:#D5EAF0;color:#0B3B4F;font-weight:700;flex:none;overflow:hidden;line-height:1}
   .av img{width:100%;height:100%;object-fit:cover;display:block}
   .avbtn{border:0;background:none;padding:0;position:relative;cursor:pointer;flex:none;border-radius:50%}
   .avbtn .cam{position:absolute;right:-3px;bottom:-3px;background:#fff;color:#14342B;border-radius:50%;width:20px;height:20px;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.25)}
@@ -45,7 +45,7 @@
   .demo-bar button.on{background:#6B5310;color:#fff;border-color:#6B5310}
 
   main{padding:0 14px calc(96px + var(--safe-b));margin:-10px auto 0;position:relative;max-width:620px}
-  .card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;margin-bottom:12px}
+  .card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);border:1px solid #EDF1F4;padding:16px;margin-bottom:12px}
   .card h2{font-size:16px;margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:8px}
   .card h2 .n{width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:13px;display:grid;place-items:center;font-weight:700;flex:none}
   .lbl{display:block;font-size:13.5px;color:var(--ink2);margin:0 0 6px}
@@ -91,6 +91,23 @@
   .switch{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14.5px;color:var(--ink2)}
 
   .req{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:13px 14px;margin-bottom:10px;display:flex;gap:12px}
+  /* สีแยกประเภทคำขอ: OT = น้ำเงิน · ลา = ส้ม · เปลี่ยนกะ = ม่วง */
+  :root{--k-ot:#2563EB;--k-ot-soft:#E6EEFD;--k-lv:#E07A10;--k-lv-soft:#FDEFD9;--k-sc:#7C3AED;--k-sc-soft:#EFE8FD}
+  .req.k-ot{border-left:5px solid var(--k-ot)}.req.k-lv{border-left:5px solid var(--k-lv)}.req.k-sc{border-left:5px solid var(--k-sc)}
+  .req.k-ot .date{background:var(--k-ot-soft);color:#1E40AF}.req.k-ot .date.hol{background:var(--hol-soft);color:#4C1D95}.req.k-lv .date,.req.k-lv .date.lv{background:var(--k-lv-soft);color:#9A4A05}.req.k-sc .date,.req.k-sc .date.sc{background:var(--k-sc-soft);color:#5B21B6}
+  .ktag{display:inline-block;font-size:11.5px;font-weight:700;color:#fff;border-radius:6px;padding:1px 7px;margin-right:6px;vertical-align:1px}
+  .ktag.k-ot{background:var(--k-ot)}.ktag.k-lv{background:var(--k-lv)}.ktag.k-sc{background:var(--k-sc)}
+  .ptabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 12px}
+  .ptab{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:10px 4px 8px;text-align:center;position:relative;box-shadow:var(--shadow)}
+  .ptab b{display:block;font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums}
+  .ptab small{display:block;font-size:12.5px;color:var(--ink2);font-weight:600}
+  .ptab.zero b{color:#C3CCD5}.ptab.zero small{color:var(--ink3);font-weight:500}
+  .ptab.k-all b{color:var(--brand)}.ptab.k-ot b{color:var(--k-ot)}.ptab.k-lv b{color:var(--k-lv)}.ptab.k-sc b{color:var(--k-sc)}
+  .ptab.on{border-color:currentColor}.ptab.k-all.on{color:var(--brand);background:#EAF3F6}.ptab.k-ot.on{color:var(--k-ot);background:var(--k-ot-soft)}.ptab.k-lv.on{color:var(--k-lv);background:var(--k-lv-soft)}.ptab.k-sc.on{color:var(--k-sc);background:var(--k-sc-soft)}
+  .ptab .dot2{position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%}
+  .ptab.k-ot .dot2{background:var(--k-ot)}.ptab.k-lv .dot2{background:var(--k-lv)}.ptab.k-sc .dot2{background:var(--k-sc)}.ptab.zero .dot2{display:none}
+  .pgroup{display:flex;align-items:center;gap:8px;margin:16px 4px 8px;font-weight:700;font-size:15px}
+  .pgroup i{width:10px;height:10px;border-radius:50%}
   .req .date{flex:none;width:52px;text-align:center;border-radius:11px;background:var(--muted-soft);padding:6px 0;align-self:flex-start}
   .req .date b{display:block;font-size:21px;line-height:1.1}
   .req .date small{font-size:12px;color:var(--ink2)}
@@ -168,6 +185,25 @@
   .monthnav button{border:0;background:transparent;width:44px;height:40px;border-radius:10px;font-size:22px;color:var(--ink2)}
   .monthnav b{font-weight:600;text-align:center}
   .stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+  .stats.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stats.s3 .stat{text-align:center;padding:12px 6px}.stats.s3 .stat small{justify-content:center}.stats.s3 .stat b{font-size:30px}
+  .stat.k-work{background:linear-gradient(180deg,#E3F6EF,#fff)}.stat.k-leave{background:linear-gradient(180deg,#FCE8EC,#fff)}.stat.k-off{background:linear-gradient(180deg,#EAEFF3,#fff)}
+  .stat.k-work b{color:var(--ok)}.stat.k-leave b{color:var(--bad)}.stat.k-off b{color:var(--muted)}
+  table.sitet{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+  table.sitet th{font-weight:600;color:var(--ink2);font-size:12.5px;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+  table.sitet th:first-child,table.sitet td:first-child{text-align:left}
+  table.sitet td{padding:8px 4px;border-bottom:1px solid #F0F3F5;text-align:right}
+  table.sitet tfoot td{font-weight:700;border-top:1.5px solid var(--line);border-bottom:0}
+  table.sitet .w{color:var(--ok);font-weight:700}.sitet .l{color:var(--bad)}.sitet .o{color:var(--ink3)}
+  .bar3{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--muted-soft);margin-top:4px}
+  .bar3 i{display:block;height:100%}
+  .hscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -6px;padding:0 6px}
+  table.mgrid{border-collapse:separate;border-spacing:2px;font-size:12px;font-variant-numeric:tabular-nums}
+  table.mgrid th{font-weight:600;color:var(--ink3);padding:2px;min-width:26px;text-align:center}
+  table.mgrid th.we{color:var(--bad)}
+  table.mgrid td{text-align:center;border-radius:6px;padding:4px 2px;min-width:26px}
+  table.mgrid td.s{position:sticky;left:0;background:#fff;text-align:left;white-space:nowrap;font-weight:600;padding-right:8px;font-size:12.5px;z-index:1}
+  table.mgrid td small{display:block;color:var(--bad);font-size:10.5px;line-height:1}
   .stat{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:13px 14px}
   .stat small{color:var(--ink2);font-size:13.5px;display:flex;align-items:center;gap:6px}
   .stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums;line-height:1.25;margin-top:2px}
@@ -301,15 +337,21 @@ const isClerk = () => S.me && S.me.isClerk;
 const spin = '<div class="empty"><div class="spin" style="margin:0 auto"></div></div>';
 
 /* สีประจำรหัสกะ (มีตัวอักษรกำกับเสมอ ไม่ใช้สีอย่างเดียว) */
-const SHIFT_COLORS = ['#2563EB', '#0E7C5A', '#B7791F', '#7C3AED', '#C2412D', '#0F766E', '#9D174D', '#4D7C0F'];
-function shiftColor(code, off) {
-  if (off) return '#A8A29E';
-  const list = S.shiftList.filter(s => !s.off).map(s => s.code);
-  const i = list.indexOf(code);
-  return i < 0 ? '#6B7280' : SHIFT_COLORS[i % SHIFT_COLORS.length];
+const SHIFT_COLORS = ['#2563EB', '#0F8A6A', '#C27C0E', '#6D5BD0', '#0E7490', '#B4436C', '#4D7C0F', '#475569'];
+/* สีตามช่วงเวลาเข้างาน (ไม่ผูกกับรหัสกะ): เช้ามืด / เช้า / สาย / บ่าย / เย็น / ดึก */
+function shiftColor(code, off, start) {
+  if (off) return '#A3ADB8';
+  if (!start) { const s = S.shiftList.find(x => x.code === code); start = s && s.start; }
+  if (!start) return '#64748B';
+  const h = +String(start).slice(0, 2);
+  return h < 6 ? '#4338CA' : h < 8 ? '#0E7490' : h < 10 ? '#0F8A6A' : h < 14 ? '#C27C0E' : h < 19 ? '#B4436C' : '#334155';
 }
-/* รหัสกะสั้น (≤3 ตัว) แสดงรหัส; รหัสยาว เช่น M-D0800 แสดงเวลาเข้างานแทน เพื่อไม่ให้ล้นช่อง */
-const shiftShort = s => s.off ? 'หยุด' : (String(s.code).length <= 3 ? s.code : (s.start || s.code));
+/* แสดงกะเป็น "เวลาเข้างาน" เท่านั้น เช่น 08:00 → 8, 06:30 → 6.30 (ไม่แสดงรหัสกะ) */
+const hourShort = t => { if (!t) return '-'; const h = +t.slice(0, 2), m = t.slice(3, 5); return m === '00' ? String(h) : h + '.' + m; };
+const shiftShort = s => s.planLeave ? 'ลา' : s.off ? 'หยุด' : hourShort(s.start);
+/* รายการกะสำหรับเลือก: ตัดรหัสซ้ำที่เวลาเดียวกัน และรหัสลา */
+const uniqShifts = () => { const seen = {}; return S.shiftList.filter(s => !s.leave && !/^ล/.test(s.code)).filter(s => { const k = s.off ? 'off' : s.start + '-' + s.end; if (seen[k]) return false; seen[k] = 1; return true; }).sort((a, b) => a.off - b.off || String(a.start).localeCompare(String(b.start))); };
+const shiftRange = s => s.start ? `${s.start}–${s.end} น.` : 'ไม่ระบุเวลา';
 /* ---------- รูปพนักงาน ---------- */
 function avatar(id, name, size) {
   size = size || 36;
@@ -338,7 +380,7 @@ function openPhoto(empId, name) {
   const has = !!S.photos[empId];
   sheet(`<h3>รูปพนักงาน</h3>
     <div style="display:flex;gap:14px;align-items:center;margin-bottom:6px">${avatar(empId, name, 88)}<div><b>${esc(name)}</b><div class="muted">${esc(empId)}</div></div></div>
-    <p class="muted" style="margin:8px 0 0">รูปจะถูกครอปเป็นสี่เหลี่ยมจัตุรัสและย่อขนาดก่อนบันทึก เก็บไว้ในชีตของบริษัท ไม่เปิดสาธารณะ${mine ? ' · ถ้าไม่อัปโหลด ระบบใช้รูปโปรไฟล์ LINE' : ''}</p>
+    <p class="muted" style="margin:8px 0 0">รูปจะถูกครอปเป็นสี่เหลี่ยมจัตุรัสและย่อขนาดก่อนบันทึก เก็บไว้ในชีตของบริษัท ไม่เปิดสาธารณะ${mine ? ' · หากไม่อัปโหลด ระบบจะใช้รูปโปรไฟล์ LINE' : ''}</p>
     <input type="file" id="phf" accept="image/*" style="display:none" onchange="pickPhoto(this, ${jsq(empId)}, ${jsq(name)})">
     <div class="btns"><button class="btn" onclick="$('#phf').click()">เลือก / ถ่ายรูป</button>${has ? `<button class="btn sec" onclick="removePhoto(${jsq(empId)})">ลบรูปที่อัปโหลด</button>` : ''}</div>
     <div class="btns" style="margin-top:8px"><button class="btn sec" onclick="closeSheet()">ปิด</button></div>`);
@@ -356,7 +398,7 @@ function resizeImage(file, size) {
       while (out.length > 45000 && q > 0.35) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
       resolve(out);
     };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('เปิดไฟล์รูปไม่ได้')); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('ไม่สามารถเปิดไฟล์รูปภาพได้')); };
     img.src = url;
   });
 }
@@ -375,8 +417,8 @@ async function removePhoto(empId) {
   if (j.ok) { S.photos[empId] = j.src || ''; closeSheet(); toast('ลบรูปแล้ว'); render(); }
 }
 
-const codeChip = s => `<span class="code" style="background:${shiftColor(s.code, s.off)}" title="${esc(s.code + ' ' + s.name)}">${esc(shiftShort(s))}</span>`;
-const shiftText = s => (s.holiday ? '🎌 ' + esc(s.holiday) + (s.off ? '' : ' · ') : '') + (s.off ? (s.holiday ? '' : 'วันหยุด') : esc(s.name) + (s.start ? ` ${esc(s.start)}–${esc(s.end)}` : ''));
+const codeChip = s => s.planLeave ? `<span class="code lvchip" title="${esc(s.name)}">ลา</span>` : `<span class="code" style="background:${shiftColor(s.code, s.off, s.start)}" title="${esc(s.off ? 'วันหยุด' : shiftRange(s))}">${esc(shiftShort(s))}</span>`;
+const shiftText = s => (s.holiday ? '🎌 ' + esc(s.holiday) + (s.off ? '' : ' · ') : '') + (s.planLeave ? 'ลา (ตามตารางกะ)' : s.off ? (s.holiday ? '' : 'วันหยุด') : esc(shiftRange(s)));
 const isPend = st => /^รออนุมัติ/.test(st || '');
 /** ชั่วโมง OT สุทธิ (หักพักตาม Settings.OT_BREAK_RULE) */
 function otNet(s, e) { const raw = calcHours(s, e), r = ((S.cfg && S.cfg.otBreak) || []).find(x => raw >= x[0]), d = r ? r[1] : 0; return { raw, deduct: d, net: Math.max(0, Math.round((raw - d) * 100) / 100) }; }
@@ -407,7 +449,7 @@ async function call(action, data, opt) {
   opt = opt || {};
   if (!opt.quiet) loading(true);
   try { const j = await api(action, data); if (!j.ok && !opt.allowFail) toast(j.error || 'เกิดข้อผิดพลาด'); return j; }
-  catch (e) { toast(e.message || 'เชื่อมต่อไม่ได้'); return { ok: false, error: e.message }; }
+  catch (e) { toast(e.message || 'ไม่สามารถเชื่อมต่อระบบได้'); return { ok: false, error: e.message }; }
   finally { if (!opt.quiet) loading(false); }
 }
 
@@ -475,6 +517,7 @@ function applyMe(j, fromCache) {
   S.my.month = S.my.month || t.slice(0, 7);
   S.data.month = S.data.month || t.slice(0, 7);
   S.ros.start = S.ros.start || monday(t);
+  if (!S.ros.init) { S.ros.init = true; if (j.me.isApprover || j.me.isAdmin || j.me.isClerk) { S.ros.view = 'day'; S.ros.scope = 'team'; } }
   S.lv.year = S.lv.year || t.slice(0, 4);
   if (!S.lv.f.from) { let d = addDays(t, 1); for (let i = 0; i < 14 && S.myShifts[d] && S.myShifts[d].off; i++) d = addDays(d, 1); S.lv.f.from = S.lv.f.to = d; }
   if (!S.form.start) suggestTimes();
@@ -570,7 +613,7 @@ function viewReq() {
 
   $('#view').innerHTML = `
     ${isAppr() ? `<div class="card" style="padding:10px"><div class="seg">
-      <button class="${!team ? 'on' : ''}" onclick="setF('mode','self')">ขอให้ตัวเอง</button>
+      <button class="${!team ? 'on' : ''}" onclick="setF('mode','self')">ขอสำหรับตนเอง</button>
       <button class="${team ? 'on' : ''}" onclick="setF('mode','team')">บันทึกให้ทีม${selIds.length ? ' (' + selIds.length + ')' : ''}</button></div></div>` : ''}
 
     <div class="card"><h2><span class="n">${n++}</span>วันที่ทำ OT</h2>
@@ -591,7 +634,7 @@ function viewReq() {
       </div>
       <div class="team-list">${list.map(m => { const s = ts && ts[m.empId];
         return `<label class="member"><input type="checkbox" ${f.sel[m.empId] ? 'checked' : ''} onchange="S.form.sel[${jsq(m.empId)}]=this.checked;viewReq()">
-        ${avatar(m.empId, m.name, 36)}<div class="meta">${esc(m.name)}<small>${esc(m.empId)} · ${esc(m.dept)}${s ? ' · ' + (s.off ? 'วันหยุด' : esc(s.name) + ' ' + esc(s.start) + '–' + esc(s.end)) : ''}</small></div>${s ? codeChip(s) : ''}</label>`; }).join('') || '<div class="empty" style="padding:18px">ไม่พบพนักงาน</div>'}</div>
+        ${avatar(m.empId, m.name, 36)}<div class="meta">${esc(m.name)}<small>${esc(m.empId)} · ${esc(m.dept)}${s ? ' · ' + (s.off ? 'วันหยุด' : esc(shiftRange(s))) : ''}</small></div>${s ? codeChip(s) : ''}</label>`; }).join('') || '<div class="empty" style="padding:18px">ไม่พบพนักงาน</div>'}</div>
       <label class="switch"><input type="checkbox" ${f.notify ? 'checked' : ''} onchange="S.form.notify=this.checked"> แจ้งพนักงานทาง LINE (ใช้โควตา 1 ข้อความ/คน)</label>
       <p class="muted" style="margin:8px 0 0">OT ที่หัวหน้าบันทึกให้จะ "อนุมัติ" ทันที · ระบบตรวจเวลากะของแต่ละคนให้</p></div>` : ''}
 
@@ -675,11 +718,11 @@ function reqCard(r, mode) {
   if (r.kind === 'shift') return shiftCard(r, mode);
   const [, mm, dd] = r.date.split('-').map(Number);
   const sel = mode === 'pend' && S.pend.sel[r.id], hol = r.dayType === 'วันหยุด';
-  return `<div class="req ${sel ? 'sel' : ''}" ${mode === 'pend' ? `onclick="togglePend(${jsq(r.id)},event)"` : ''}>
+  return `<div class="req k-ot ${sel ? 'sel' : ''}" ${mode === 'pend' ? `onclick="togglePend(${jsq(r.id)},event)"` : ''}>
     ${mode === 'pend' ? `<input type="checkbox" ${sel ? 'checked' : ''} style="margin-top:14px" tabindex="-1" aria-label="เลือก">` : ''}
     <div class="date ${hol ? 'hol' : ''}"><small>${TH_D[dow(r.date)]}</small><b>${dd}</b><small>${TH_M[mm - 1]}</small></div>
     <div class="body">
-      <div class="top"><span class="time">${esc(r.start)}–${esc(r.end)} · ${fmtH(r.hours)} ชม.</span><span class="pill ${esc(r.status)}">${esc(r.status)}</span></div>
+      <div class="top"><span class="time"><span class="ktag k-ot">OT</span>${esc(r.start)}–${esc(r.end)} · ${fmtH(r.hours)} ชม.</span><span class="pill ${esc(r.status)}">${esc(r.status)}</span></div>
       ${mode !== 'my' ? `<div class="who">${avatar(r.empId, r.name, 28)}<span>${esc(r.name)} <span class="muted" style="font-weight:400">${esc(r.empId)} · ${esc(r.dept)}</span></span></div>` : ''}
       <div class="reason">${esc(r.reason)}</div>
       <div class="foot"><span>${esc(r.id)}</span>${r.shift ? `<span>· กะ ${esc(r.shift)}</span>` : ''}${r.type ? `<span class="pill ${r.type === (S.cfg.otTypes || [])[0] ? 'hol' : 'type'}">${esc(r.type)}</span>` : hol ? '<span class="pill hol">OT วันหยุด</span>' : ''}
@@ -822,8 +865,8 @@ function viewLeave() {
 
     <div class="submitbar"><button class="btn" ${calc.error || calc.loading ? 'disabled' : ''} onclick="submitLeave()">${L.move ? 'ส่งคำขอเปลี่ยนวันลา' : 'ส่งคำขอลา'}${calc.days ? ' · ' + fmtDays(calc.days) : ''}</button></div>
 
-    <h3 style="margin:18px 4px 10px;font-size:16px">คำขอลาของฉัน ปีนี้</h3>
-    ${list === null ? spin : list.length ? list.slice(0, 30).map(r => leaveCard(r, 'my')).join('') + (list.length > 30 ? `<button class="btn sec" onclick="S.my.kind='leave';go('my')">ดูทั้งหมด (${list.length})</button>` : '') : '<div class="empty"><span class="ic">🌴</span>ยังไม่มีการลาในปีนี้</div>'}`;
+    <h3 style="margin:18px 4px 10px;font-size:16px">รายการคำขอลา ปีปัจจุบัน</h3>
+    ${list === null ? spin : list.length ? list.slice(0, 30).map(r => leaveCard(r, 'my')).join('') + (list.length > 30 ? `<button class="btn sec" onclick="S.my.kind='leave';go('my')">ดูทั้งหมด (${list.length})</button>` : '') : '<div class="empty"><span class="ic">🌴</span>ไม่มีรายการลาในปีนี้</div>'}`;
   if (list === null) loadLeaves(t.slice(0, 4)).then(() => { if (S.tab === 'leave' && !userBusy()) viewLeave(); });
 }
 function lvSet(k, val) { S.lv.f[k] = val; if (k === 'mode' && val === 'hour') { [S.lv.f.start, S.lv.f.end] = halfDay('am'); } viewLeave(); }
@@ -841,7 +884,7 @@ function compressImage(file, max) {
       while (out.length > 1.4e6 && q > 0.4) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
       resolve(out.split(',')[1]);
     };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('เปิดไฟล์รูปไม่ได้ (ลองถ่ายรูปใหม่ หรือแปลงเป็น JPG)')); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('ไม่สามารถเปิดไฟล์รูปภาพได้ (ลองถ่ายรูปใหม่ หรือแปลงเป็น JPG)')); };
     img.src = url;
   });
 }
@@ -882,11 +925,11 @@ function leaveCard(r, mode) {
   const [, mm, dd] = r.from.split('-').map(Number);
   const sel = mode === 'pend' && S.pend.sel[r.id];
   const when = r.mode === 'รายชั่วโมง' ? `${esc(r.start)}–${esc(r.end)} · ${fmtH(r.hours)} ชม.` : (r.from === r.to ? 'ทั้งวัน' : 'ถึง ' + thShort(r.to)) + ' · ' + fmtDays(r.days);
-  return `<div class="req ${sel ? 'sel' : ''}" ${mode === 'pend' ? `onclick="togglePend(${jsq(r.id)},event)"` : ''}>
+  return `<div class="req k-lv ${sel ? 'sel' : ''}" ${mode === 'pend' ? `onclick="togglePend(${jsq(r.id)},event)"` : ''}>
     ${mode === 'pend' ? `<input type="checkbox" ${sel ? 'checked' : ''} style="margin-top:14px" tabindex="-1" aria-label="เลือก">` : ''}
     <div class="date lv"><small>${TH_D[dow(r.from)]}</small><b>${dd}</b><small>${TH_M[mm - 1]}</small></div>
     <div class="body">
-      <div class="top"><span class="time">${esc(r.typeName)}</span><span class="pill ${esc(r.status)}">${esc(r.status)}</span></div>
+      <div class="top"><span class="time"><span class="ktag k-lv">ลา</span>${esc(r.typeName)}</span><span class="pill ${esc(r.status)}">${esc(r.status)}</span></div>
       <div class="sub2">${when}${r.paid ? '' : ' <span class="pill unpaid">ไม่ได้รับค่าจ้าง</span>'}</div>
       ${mode !== 'my' ? `<div class="who">${avatar(r.empId, r.name, 28)}<span>${esc(r.name)} <span class="muted" style="font-weight:400">${esc(r.empId)} · ${esc(r.dept)}</span></span></div>` : ''}
       <div class="reason">${esc(r.reason)}</div>
@@ -924,7 +967,7 @@ async function viewMyLeave() {
     </div>
     <div class="card" style="padding:12px 14px"><b style="font-size:14.5px">ทั้งปี ${+y + 543}</b>${data.balance.map(b => `<div style="display:flex;justify-content:space-between;font-size:14px;margin-top:5px"><span>${esc(b.name)}</span><span style="font-variant-numeric:tabular-nums">ใช้ ${fmtDays(b.used)}${b.quota === null || b.quota === undefined ? '' : ' / ' + fmtDays(b.quota)}</span></div>`).join('')}</div>
     <div class="filters">${[['all', 'ทั้งหมด'], ['รออนุมัติ'], ['อนุมัติ'], ['ไม่อนุมัติ'], ['ยกเลิก']].map(([k, l]) => `<button class="chip ${S.my.filter === k ? 'on' : ''}" onclick="S.my.filter=${jsq(k)};viewMy()">${l || k}</button>`).join('')}</div>
-    ${list.length ? list.map(r => leaveCard(r, 'my')).join('') : `<div class="empty"><span class="ic">🌴</span>ไม่มีการลาในเดือนนี้<div style="margin-top:12px"><button class="btn sm" onclick="go('leave')">ขอลา</button></div></div>`}`;
+    ${list.length ? list.map(r => leaveCard(r, 'my')).join('') : `<div class="empty"><span class="ic">🌴</span>ไม่มีรายการลาในเดือนนี้<div style="margin-top:12px"><button class="btn sm" onclick="go('leave')">ขอลา</button></div></div>`}`;
 }
 
 /* ==================================================================
@@ -934,16 +977,18 @@ async function viewRos() {
   const v = $('#view'), R = S.ros;
   if (R.view === 'chg') return viewShiftChg();
   if (R.view === 'day') return viewRosDay();
+  if (R.view === 'month') return viewRosMonth();
   if (!R.data || R.data.key !== R.start + R.scope + R.dept) {
     v.innerHTML = rosSeg() + spin;
     const j = await call('roster', { start: R.start, scope: R.scope, dept: R.dept }, { quiet: true });
-    if (!j.ok) { v.innerHTML = '<div class="empty">' + esc(j.error || 'โหลดไม่ได้') + '</div>'; return; }
+    if (!j.ok) { v.innerHTML = '<div class="empty">' + esc(j.error || 'ไม่สามารถโหลดข้อมูลได้') + '</div>'; return; }
     R.data = Object.assign(j, { key: R.start + R.scope + R.dept });
     if (S.tab !== 'ros' || R.view === 'chg') return;
   }
   const d = R.data, t = today();
-  const used = {}; d.rows.forEach(r => r.cells.forEach(c => { if (!(c.leave && !c.leave.time)) used[c.code] = c; }));
-  const legend = Object.values(used).sort((a, b) => a.off - b.off || String(a.start).localeCompare(String(b.start))).map(s => `<span>${codeChip(s)} ${esc(s.code)} · ${s.off ? 'วันหยุด' : esc(s.name) + ' ' + esc(s.start) + '–' + esc(s.end)}</span>`).join('');
+  if (R.scope !== 'me' && (!SS.week || SS.week.key !== R.start + R.scope + R.dept)) loadSite('week').then(() => { if (S.tab === 'ros' && S.ros.view === 'grid' && !userBusy()) viewRos(); });
+  const used = {}; d.rows.forEach(r => r.cells.forEach(c => { if (!(c.leave && !c.leave.time) && !c.planLeave) used[c.off ? 'off' : c.start + c.end] = c; }));
+  const legend = Object.values(used).sort((a, b) => a.off - b.off || String(a.start).localeCompare(String(b.start))).map(s => `<span>${codeChip(s)} ${s.off ? 'วันหยุด' : esc(shiftRange(s))}</span>`).join('');
   const weekLabel = thShort(d.days[0]) + ' – ' + thShort(d.days[6]) + ' ' + (Number(d.days[6].slice(0, 4)) + 543);
   const self = R.scope === 'me' && d.rows[0];
   v.innerHTML = rosSeg() + `
@@ -957,13 +1002,13 @@ async function viewRos() {
     ${self ? `<div class="card daylist">${d.days.map((day, i) => { const s = self.cells[i]; return `<div class="d ${day === t ? 'today' : ''}">
         <div class="w">${TH_D[dow(day)]} ${thShort(day)}${day === t ? '<br><small>วันนี้</small>' : ''}</div>${s.leave && !s.leave.time ? `<span class="code lvchip ${isPend(s.leave.status) ? 'pend' : ''}">ลา</span>` : codeChip(s)}<div>${s.planLeave && !s.leave ? esc(s.name) : shiftText(s)}</div>${day >= addDays(t, -(S.cfg.shiftBack || 7)) ? `<button class="chg" onclick="openShiftChg('${day}')">เปลี่ยน</button>` : ''}
         ${s.leave ? `<div class="lvline">🧳 ${esc(s.leave.type)}${s.leave.time ? ' ' + esc(s.leave.time) : ''} · ${esc(s.leave.status)}${s.leave.from ? ' · ย้ายมาจาก ' + esc(s.leave.from) : ''}</div>` : ''}${s.moved ? `<div class="lvline" style="color:#64748B">↪ ย้ายวันลาไป ${esc(s.moved.to)}</div>` : ''}</div>`; }).join('')}</div>`
-    : `<div class="card" style="padding:10px 8px">${d.rows.length ? `<table class="rgrid"><thead><tr><th>พนักงาน</th>${d.days.map(day => `<th class="${day === t ? 'today' : ''}">${TH_D[dow(day)]}<br>${Number(day.slice(8))}</th>`).join('')}</tr></thead>
+    : siteWeekCard() + `<div class="card" style="padding:10px 8px"><h2 style="margin:4px 6px 10px">ตารางกะรายบุคคล</h2>${d.rows.length ? `<table class="rgrid"><thead><tr><th>พนักงาน</th>${d.days.map(day => `<th class="${day === t ? 'today' : ''}">${TH_D[dow(day)]}<br>${Number(day.slice(8))}</th>`).join('')}</tr></thead>
         <tbody>${d.rows.map(r => `<tr><td>${esc(r.name)}<small>${esc(r.dept)}</small></td>${r.cells.map((c, i) => rosCell(c, r, d.days[i])).join('')}</tr>`).join('')}</tbody>
-        ${d.sum ? `<tfoot><tr><td>ลา (คน)</td>${d.sum.map((x, i) => `<td style="cursor:pointer" onclick="RD.date='${d.days[i]}';S.ros.view='day';viewRos()">${x.leave || ''}</td>`).join('')}</tr></tfoot>` : ''}</table>` : '<div class="empty">ไม่มีพนักงานในขอบเขตนี้</div>'}</div>`}
-    <div class="card"><h2>ความหมายรหัสกะ</h2><div class="legend" style="margin:0;flex-direction:column;gap:8px">${legend}
+        ${d.sum ? `<tfoot><tr><td>ผู้ลา (คน)</td>${d.sum.map((x, i) => `<td style="cursor:pointer" onclick="RD.date='${d.days[i]}';S.ros.view='day';viewRos()">${x.leave || ''}</td>`).join('')}</tr></tfoot>` : ''}</table>` : '<div class="empty">ไม่มีพนักงานในขอบเขตนี้</div>'}</div>`}
+    <div class="card"><h2>คำอธิบายสัญลักษณ์</h2><p class="muted" style="margin:-6px 0 10px">ตัวเลขในช่อง คือ เวลาเข้างาน เช่น 8 = 08:00 น.</p><div class="legend" style="margin:0;flex-direction:column;gap:8px">${legend}
       <span><span class="code lvchip">ลา</span> ลาทั้งวัน (อนุมัติแล้ว) · <span class="code lvchip pend">ลา</span> รออนุมัติ</span>
-      <span>🟣 ลาบางช่วง · ⚪ ย้ายวันลาออกไปแล้ว${isAppr() ? ' · 🔴 ไม่ตรงใบลา' : ''} — แตะช่องเพื่อดูรายละเอียด</span></div>
-      <p class="muted" style="margin:10px 0 0">ต้องการเปลี่ยนกะ? กด "เปลี่ยนกะ" ด้านบน — อนุมัติแล้วตารางกะจะอัปเดตให้เอง</p></div>`;
+      <span>🟣 ลาบางช่วง · ⚪ ย้ายวันลาออกไปแล้ว${isAppr() ? ' · 🔴 ไม่ตรงใบลา' : ''} — แตะที่ช่องเพื่อดูรายละเอียด</span></div>
+      <p class="muted" style="margin:10px 0 0">หากต้องการเปลี่ยนกะ กรุณาเลือกเมนู "เปลี่ยนกะ" ด้านบน เมื่อได้รับอนุมัติ ระบบจะปรับปรุงตารางกะให้โดยอัตโนมัติ</p></div>`;
 }
 
 /* ---------- ตารางกะ + การลา ---------- */
@@ -994,6 +1039,52 @@ async function leaveCheckMonth() {
       : '<div class="empty"><span class="ic">✅</span>ตารางกะตรงกับใบลาทั้งเดือน</div>'}
     <div class="btns"><button class="btn sec" onclick="closeSheet()">ปิด</button></div>`);
 }
+/* ---------- ภาพรวมตามจุดงาน (สัปดาห์ / เดือน) ---------- */
+const SS = { week: null, month: null, ym: '' };
+const bar3 = (w, l, o) => { const t = w + l + o || 1; return `<div class="bar3"><i style="width:${w / t * 100}%;background:var(--ok)"></i><i style="width:${l / t * 100}%;background:var(--bad)"></i><i style="width:${o / t * 100}%;background:#C3CCD5"></i></div>`; };
+async function loadSite(mode) {
+  const R = S.ros, scope = R.scope === 'me' ? 'dept' : R.scope;
+  const key = mode === 'week' ? R.start + R.scope + R.dept : (SS.ym || today().slice(0, 7)) + R.scope + R.dept;
+  if (SS[mode] && SS[mode].key === key) return SS[mode];
+  const j = await call('siteSummary', mode === 'week' ? { mode, start: R.start, scope, dept: R.dept } : { mode, month: SS.ym || today().slice(0, 7), scope, dept: R.dept }, { quiet: true, allowFail: true });
+  if (j.ok) SS[mode] = Object.assign(j, { key });
+  return SS[mode];
+}
+function siteWeekCard() {
+  const w = SS.week;
+  if (!w || w.key !== S.ros.start + S.ros.scope + S.ros.dept) return `<div class="card"><h2>ภาพรวมรายสัปดาห์ตามจุดงาน</h2>${spin}</div>`;
+  const t = today();
+  return `<div class="card"><h2>ภาพรวมรายสัปดาห์ตามจุดงาน</h2><p class="muted" style="margin:-6px 0 10px">ตัวเลข = จำนวนผู้มาปฏิบัติงาน · ตัวเลขสีแดง = จำนวนผู้ลา</p>
+    <div class="hscroll"><table class="mgrid"><thead><tr><th></th>${w.days.map(d => `<th class="${dow(d) === 0 ? 'we' : ''}" style="${d === t ? 'color:var(--accent)' : ''}">${TH_D[dow(d)]}<br>${+d.slice(8)}</th>`).join('')}<th>ลารวม</th></tr></thead>
+    <tbody>${w.sites.map(x => `<tr><td class="s">${esc(x.site)}<br><small style="color:var(--ink3)">${x.total} คน</small></td>${x.days.map((c, i) => cellHeat(c, x.total, w.days[i])).join('')}<td><b class="l" style="color:var(--bad)">${x.leaveDays || '-'}</b></td></tr>`).join('')}
+    ${w.sites.length > 1 ? `<tr><td class="s">รวม</td>${w.totals.map((c, i) => cellHeat(c, w.total, w.days[i], true)).join('')}<td><b style="color:var(--bad)">${w.sites.reduce((a, x) => a + x.leaveDays, 0) || '-'}</b></td></tr>` : ''}</tbody></table></div></div>`;
+}
+function cellHeat(c, total, day, bold) {
+  const r = total ? c.work / total : 0, bg = c.work ? `rgba(15,138,106,${0.10 + r * 0.32})` : '#F1F4F6';
+  return `<td style="background:${bg};${bold ? 'font-weight:700' : ''}" onclick="RD.date='${day}';S.ros.view='day';viewRos()">${c.work}${c.leave ? `<small>${c.leave}</small>` : ''}</td>`;
+}
+async function viewRosMonth() {
+  const v = $('#view'), ym = SS.ym = SS.ym || today().slice(0, 7);
+  if (!SS.month || SS.month.key !== ym + S.ros.scope + S.ros.dept) { v.innerHTML = rosSeg() + scopeSeg(true, 'viewRosMonth') + spin; await loadSite('month'); if (S.tab !== 'ros' || S.ros.view !== 'month') return; }
+  const m = SS.month;
+  if (!m) { v.innerHTML = rosSeg() + '<div class="empty">ไม่สามารถโหลดข้อมูลได้</div>'; return; }
+  const n = m.days.length, sum = k => m.sites.reduce((a, x) => a + x[k], 0);
+  v.innerHTML = rosSeg() + scopeSeg(true, 'viewRosMonth') + `
+    <div class="monthnav"><button onclick="SS.ym=addMonth(SS.ym,-1);viewRosMonth()" aria-label="เดือนก่อน">‹</button><b>${thMonth(ym)}</b><button onclick="SS.ym=addMonth(SS.ym,1);viewRosMonth()" aria-label="เดือนถัดไป">›</button></div>
+    <div class="stats s3">
+      <div class="stat k-work"><small>เฉลี่ยมา/วัน</small><b>${Math.round(sum('workDays') / n)}</b></div>
+      <div class="stat k-leave"><small>วันลารวม</small><b>${sum('leaveDays')}</b></div>
+      <div class="stat k-off"><small>พนักงาน</small><b>${m.total}</b></div>
+    </div>
+    <div class="card"><h2>สรุปรายเดือนตามจุดงาน</h2><table class="sitet"><thead><tr><th>จุดงาน</th><th>คน</th><th>เฉลี่ยมา/วัน</th><th>วันลา</th><th>วันหยุด</th></tr></thead>
+      <tbody>${m.sites.map(x => `<tr><td>${esc(x.site)}${bar3(x.workDays, x.leaveDays, x.offDays)}</td><td>${x.total}</td><td class="w">${x.avgWork}</td><td class="l">${x.leaveDays || '-'}</td><td class="o">${x.offDays}</td></tr>`).join('')}</tbody>
+      ${m.sites.length > 1 ? `<tfoot><tr><td>รวม</td><td>${m.total}</td><td class="w">${Math.round(sum('workDays') / n * 10) / 10}</td><td class="l">${sum('leaveDays')}</td><td class="o">${sum('offDays')}</td></tr></tfoot>` : ''}</table>
+      <p class="muted" style="margin:10px 0 0">วันลา / วันหยุด นับเป็น "คน-วัน" · แถบสี: <span style="color:var(--ok)">■</span> มา <span style="color:var(--bad)">■</span> ลา <span style="color:#A3ADB8">■</span> หยุด</p></div>
+    <div class="card"><h2>รายวันทั้งเดือน</h2><p class="muted" style="margin:-6px 0 10px">ตัวเลข = จำนวนผู้มาปฏิบัติงาน · ตัวเลขสีแดง = จำนวนผู้ลา · แตะเพื่อดูรายชื่อ</p>
+      <div class="hscroll"><table class="mgrid"><thead><tr><th></th>${m.days.map(d => `<th class="${dow(d) === 0 ? 'we' : ''}">${+d.slice(8)}</th>`).join('')}</tr></thead>
+      <tbody>${m.sites.map(x => `<tr><td class="s">${esc(x.site)}</td>${x.days.map((c, i) => cellHeat(c, x.total, m.days[i])).join('')}</tr>`).join('')}
+      ${m.sites.length > 1 ? `<tr><td class="s">รวม</td>${m.totals.map((c, i) => cellHeat(c, m.total, m.days[i], true)).join('')}</tr>` : ''}</tbody></table></div></div>`;
+}
 /* ---------- มุมมองรายวัน ---------- */
 const RD = { date: '', data: null };
 async function viewRosDay() {
@@ -1003,7 +1094,7 @@ async function viewRosDay() {
   if (!RD.data || RD.data.key !== key) {
     v.innerHTML = rosSeg() + spin;
     const j = await call('rosterDay', { date: RD.date, scope: S.ros.scope === 'me' ? 'dept' : S.ros.scope, dept: S.ros.dept }, { quiet: true });
-    if (!j.ok) { v.innerHTML = rosSeg() + '<div class="empty">' + esc(j.error || 'โหลดไม่ได้') + '</div>'; return; }
+    if (!j.ok) { v.innerHTML = rosSeg() + '<div class="empty">' + esc(j.error || 'ไม่สามารถโหลดข้อมูลได้') + '</div>'; return; }
     RD.data = Object.assign(j, { key });
     if (S.tab !== 'ros' || S.ros.view !== 'day') return;
   }
@@ -1015,24 +1106,30 @@ async function viewRosDay() {
       <b>${thDate(d.date)}${d.date === t ? '<br><small style="font-weight:500;color:var(--accent)">วันนี้</small>' : `<br><small style="font-weight:500;color:var(--accent);cursor:pointer" onclick="RD.date=today();viewRosDay()">กลับวันนี้</small>`}</b>
       <button onclick="RD.date=addDays(RD.date,1);viewRosDay()" aria-label="วันถัดไป">›</button></div>
     ${d.holiday ? `<div class="alert">🎌 ${esc(d.holiday)} — วันหยุดบริษัท</div>` : ''}
-    <div class="stats">
-      <div class="stat"><small><i class="dot" style="background:var(--ok)"></i>ทำงาน</small><b>${d.working}<em>/${d.total}</em></b></div>
-      <div class="stat"><small><i class="dot" style="background:#7C3AED"></i>ลา</small><b>${d.leave.filter(x => !x.leave.time).length}${d.leave.some(x => x.leave.time) ? `<em>+${d.leave.filter(x => x.leave.time).length} บางช่วง</em>` : ''}</b></div>
+    <div class="stats s3">
+      <div class="stat k-work"><small>มาปฏิบัติงาน</small><b>${d.counts.work}</b></div>
+      <div class="stat k-leave"><small>ลา</small><b>${d.counts.leave}</b></div>
+      <div class="stat k-off"><small>หยุด</small><b>${d.counts.off}</b></div>
     </div>
-    <div class="card"><h2>🧳 ลา (${d.leave.length})</h2>
-      ${d.leave.length ? d.leave.map(x => `<div class="dprow">${who(x, esc(x.leave.type) + (x.leave.time ? ' ' + esc(x.leave.time) : ' ทั้งวัน') + (x.leave.from ? ' · ย้ายมาจาก ' + esc(x.leave.from) : ''))}<span class="pill ${esc(x.leave.status)}">${esc(x.leave.status)}</span></div>`).join('') : '<p class="muted" style="margin:0">ไม่มีคนลา</p>'}
+    <p class="muted" style="text-align:center;margin:-4px 0 12px">จำนวนพนักงานทั้งหมด ${d.total} คน${d.leave.some(x => x.leave.time) ? ` · ลาบางช่วงเวลา ${d.leave.filter(x => x.leave.time).length} คน (นับเป็นผู้มาปฏิบัติงาน)` : ''}</p>
+    ${d.bySite.length ? `<div class="card"><h2>สรุปตามจุดงาน</h2><table class="sitet"><thead><tr><th>จุดงาน</th><th>มา</th><th>ลา</th><th>หยุด</th><th>รวม</th></tr></thead>
+      <tbody>${d.bySite.map(x => `<tr><td>${esc(x.site)}${bar3(x.work, x.leave, x.off)}</td><td class="w">${x.work}</td><td class="l">${x.leave || '-'}</td><td class="o">${x.off || '-'}</td><td>${x.total}</td></tr>`).join('')}</tbody>
+      ${d.bySite.length > 1 ? `<tfoot><tr><td>รวม</td><td class="w">${d.counts.work}</td><td class="l">${d.counts.leave}</td><td class="o">${d.counts.off}</td><td>${d.total}</td></tr></tfoot>` : ''}</table></div>` : ''}
+    <div class="card"><h2>ผู้ลางาน (${d.leave.length})</h2>
+      ${d.leave.length ? d.leave.map(x => `<div class="dprow">${who(x, esc(x.leave.type) + (x.leave.time ? ' ' + esc(x.leave.time) : ' ทั้งวัน') + (x.leave.from ? ' · ย้ายมาจาก ' + esc(x.leave.from) : ''))}<span class="pill ${esc(x.leave.status)}">${esc(x.leave.status)}</span></div>`).join('') : '<p class="muted" style="margin:0">ไม่มีผู้ลางาน</p>'}
       ${d.moved.length ? `<div class="mvnote">${d.moved.map(x => `↪ ${esc(x.name)} ย้ายวันลา (${esc(x.moved.type)}) ไป ${esc(x.moved.to)}`).join('<br>')}</div>` : ''}</div>
-    ${d.groups.map(g => `<div class="card"><h2>${codeChip(g)} ${esc(g.code)} <span class="muted" style="font-weight:400">${esc(g.start)}–${esc(g.end)} · ${g.people.length} คน</span></h2>
+    ${d.groups.map(g => `<div class="card"><h2>${codeChip(g)} ${esc(shiftRange(g))} <span class="muted" style="font-weight:400">· ${g.people.length} คน</span></h2>
       ${g.people.map(p => who(p, p.partialLeave ? '<b style="color:#7C3AED">ลา ' + esc(p.partialLeave) + '</b>' : '')).join('')}</div>`).join('')}
-    ${d.off.length ? `<div class="card"><h2>😴 หยุด (${d.off.length})</h2>${d.off.map(p => who(p, esc(p.reason))).join('')}</div>` : ''}
-    ${d.flags.length ? `<div class="card"><h2>⚠️ ตารางกะไม่ตรงกับใบลา (${d.flags.length})</h2>${d.flags.map(f => `<div class="issue"><b>${esc(f.name)}</b><br><small>${esc(f.flag)}</small></div>`).join('')}</div>` : ''}`;
+    ${d.off.length ? `<div class="card"><h2>วันหยุด (${d.off.length})</h2>${d.off.map(p => who(p, esc(p.reason))).join('')}</div>` : ''}
+    ${d.flags.length ? `<div class="card"><h2>⚠️ รายการที่ตารางกะไม่ตรงกับใบลา (${d.flags.length})</h2>${d.flags.map(f => `<div class="issue"><b>${esc(f.name)}</b><br><small>${esc(f.flag)}</small></div>`).join('')}</div>` : ''}`;
   ensurePhotos(ids);
 }
-function scopeSeg(noMe) {
-  const R = S.ros, opts = (noMe ? [] : [['me', 'ของฉัน']]).concat([['dept', 'แผนก']]).concat(isAppr() || isClerk() ? [['team', isAdmin() ? 'ทุกคน' : isClerk() && !isAppr() ? 'ทุกแผนก' : 'ในความดูแล']] : []);
+function scopeSeg(noMe, fn) {
+  fn = fn || (noMe ? 'viewRosDay' : 'viewRos');
+  const R = S.ros, opts = (noMe ? [] : [['me', 'เฉพาะตนเอง']]).concat([['dept', 'แผนก']]).concat(isAppr() || isClerk() ? [['team', isAdmin() ? 'ทุกคน' : isClerk() && !isAppr() ? 'ทุกแผนก' : 'ในความดูแล']] : []);
   if (noMe && R.scope === 'me') R.scope = 'dept';
-  return `<div class="card" style="padding:10px"><div class="seg">${opts.map(([k, l]) => `<button class="${R.scope === k ? 'on' : ''}" onclick="S.ros.scope='${k}';${noMe ? 'viewRosDay()' : 'viewRos()'}">${l}</button>`).join('')}</div>
-    ${R.scope === 'team' && (isAdmin() || isClerk()) ? `<select class="inp" style="margin-top:10px" onchange="S.ros.dept=this.value;${noMe ? 'viewRosDay()' : 'viewRos()'}" aria-label="แผนก"><option value="">ทุกแผนก</option>${S.depts.map(x => `<option value="${esc(x.id)}" ${R.dept === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}</div>`;
+  return `<div class="card" style="padding:10px"><div class="seg">${opts.map(([k, l]) => `<button class="${R.scope === k ? 'on' : ''}" onclick="S.ros.scope='${k}';${fn}()">${l}</button>`).join('')}</div>
+    ${R.scope === 'team' && (isAdmin() || isClerk()) ? `<select class="inp" style="margin-top:10px" onchange="S.ros.dept=this.value;${fn}()" aria-label="แผนก"><option value="">ทุกแผนก</option>${S.depts.map(x => `<option value="${esc(x.id)}" ${R.dept === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}</div>`;
 }
 /* ---------- เปลี่ยนวันลา ---------- */
 function startMoveLeave(id) {
@@ -1062,8 +1159,9 @@ async function loadPeers(date) {
 function openUpload() { S.data.view = 'import'; S.data.viewSet = true; go('data'); }
 function rosSeg() {
   const n = S.peerCount || 0;
-  return `<div class="card" style="padding:10px;margin-top:14px"><div class="seg"><button class="${S.ros.view === 'grid' || !S.ros.view ? 'on' : ''}" onclick="S.ros.view='grid';viewRos()">รายสัปดาห์</button>
-    <button class="${S.ros.view === 'day' ? 'on' : ''}" onclick="S.ros.view='day';viewRos()">รายวัน · ใครลา</button>
+  return `<div class="card" style="padding:10px;margin-top:14px"><div class="seg"><button class="${S.ros.view === 'day' ? 'on' : ''}" onclick="S.ros.view='day';viewRos()">วันนี้</button>
+    <button class="${S.ros.view === 'grid' || !S.ros.view ? 'on' : ''}" onclick="S.ros.view='grid';viewRos()">สัปดาห์</button>
+    <button class="${S.ros.view === 'month' ? 'on' : ''}" onclick="S.ros.view='month';viewRos()">เดือน</button>
     <button class="${S.ros.view === 'chg' ? 'on' : ''}" onclick="openShiftChg()">เปลี่ยนกะ${n ? ` <span class="pill" style="background:#7C3AED;color:#fff">${n}</span>` : ''}</button></div></div>`;
 }
 function openShiftChg(date) {
@@ -1087,32 +1185,32 @@ function viewShiftChg() {
   const toMe = data ? data.toMe : [], mine = data ? data.items.filter(r => !toMe.find(x => x.id === r.id)) : null;
   let n = 1;
   v.innerHTML = rosSeg() + `
-    ${toMe.length ? `<h3 style="margin:4px 4px 10px;font-size:16px">🔁 เพื่อนขอสลับกะกับคุณ</h3>${toMe.map(r => shiftCard(r, 'peer')).join('')}` : ''}
+    ${toMe.length ? `<h3 style="margin:4px 4px 10px;font-size:16px">🔁 คำขอสลับกะจากเพื่อนร่วมงาน</h3>${toMe.map(r => shiftCard(r, 'peer')).join('')}` : ''}
     <div class="card"><h2><span class="n">${n++}</span>วันที่ต้องการเปลี่ยน</h2>
       <input type="date" class="inp" value="${SCV.date}" min="${addDays(t, -(c.shiftBack || 7))}" max="${addDays(t, c.shiftAhead || 60)}" onchange="scSetDate(this.value)">
       <div class="chips">${[['พรุ่งนี้', addDays(t, 1)], ['มะรืน', addDays(t, 2)], ['วันนี้', t]].map(([l, d]) => `<button class="chip ${SCV.date === d ? 'on' : ''}" onclick="scSetDate('${d}')">${l}</button>`).join('')}</div>
-      <div class="shiftbox ${cur && cur.off ? 'hol' : ''}">${cur ? codeChip(cur) : ''}<div><b>${thDate(SCV.date)}</b><br>${cur ? 'กะปัจจุบัน: ' + (cur.off ? 'วันหยุด' : shiftText(cur)) : 'กำลังโหลดกะ…'}</div></div></div>
+      <div class="shiftbox ${cur && cur.off ? 'hol' : ''}">${cur ? codeChip(cur) : ''}<div><b>${thDate(SCV.date)}</b><br>${cur ? 'กะปัจจุบัน: ' + (cur.off ? 'วันหยุด' : shiftText(cur)) : 'กำลังโหลดข้อมูลกะ…'}</div></div></div>
 
     <div class="card"><h2><span class="n">${n++}</span>ต้องการ</h2>
-      <div class="seg"><button class="${SCV.mode === 'change' ? 'on' : ''}" onclick="SCV.mode='change';viewShiftChg()">เปลี่ยนเป็นกะอื่น</button><button class="${SCV.mode === 'swap' ? 'on' : ''}" onclick="SCV.mode='swap';viewShiftChg()">สลับกับเพื่อน</button></div>
+      <div class="seg"><button class="${SCV.mode === 'change' ? 'on' : ''}" onclick="SCV.mode='change';viewShiftChg()">เปลี่ยนเป็นกะอื่น</button><button class="${SCV.mode === 'swap' ? 'on' : ''}" onclick="SCV.mode='swap';viewShiftChg()">สลับกะกับเพื่อนร่วมงาน</button></div>
       ${SCV.mode === 'change' ? `<label class="lbl" style="margin-top:12px">เลือกกะใหม่</label>
-        <div class="team-list" style="max-height:none">${S.shiftList.map(s => { const dis = cur && s.code === cur.code;
-          return `<label class="member" style="${dis ? 'opacity:.45' : ''}"><input type="radio" name="scc" ${SCV.code === s.code ? 'checked' : ''} ${dis ? 'disabled' : ''} onchange="SCV.code=${jsq(s.code)};viewShiftChg()">${codeChip(s)}<div class="meta">${esc(s.code)}<small>${s.off ? 'วันหยุด' : esc(s.name) + ' ' + esc(s.start) + '–' + esc(s.end)}${dis ? ' · กะปัจจุบัน' : ''}</small></div></label>`; }).join('')}</div>`
-      : `<label class="lbl" style="margin-top:12px">เลือกเพื่อนร่วมแผนก (เห็นกะของวันนั้น)</label>
+        <div class="team-list" style="max-height:none">${uniqShifts().map(s => { const dis = cur && (s.code === cur.code || (!s.off && s.start === cur.start && s.end === cur.end) || (s.off && cur.off));
+          return `<label class="member" style="${dis ? 'opacity:.45' : ''}"><input type="radio" name="scc" ${SCV.code === s.code ? 'checked' : ''} ${dis ? 'disabled' : ''} onchange="SCV.code=${jsq(s.code)};viewShiftChg()">${codeChip(s)}<div class="meta">${s.off ? 'วันหยุด' : esc(shiftRange(s))}${dis ? '<small>กะปัจจุบัน</small>' : ''}</div></label>`; }).join('')}</div>`
+      : `<label class="lbl" style="margin-top:12px">เลือกเพื่อนร่วมงานในแผนก (แสดงเวลากะของวันดังกล่าว)</label>
         ${!SCV.peers ? spin : SCV.peers.items.length ? `<div class="team-list">${SCV.peers.items.map(p => { const dis = cur && p.shift.code === cur.code;
           return `<label class="member" style="${dis ? 'opacity:.45' : ''}"><input type="radio" name="scp" ${SCV.peerId === p.empId ? 'checked' : ''} ${dis ? 'disabled' : ''} onchange="SCV.peerId=${jsq(p.empId)};viewShiftChg()">${avatar(p.empId, p.name, 36)}
-            <div class="meta">${esc(p.name)}<small>${esc(p.empId)} · ${p.shift.off ? 'วันหยุด' : esc(p.shift.name) + (p.shift.start ? ' ' + esc(p.shift.start) + '–' + esc(p.shift.end) : '')}${dis ? ' · กะเดียวกับคุณ' : ''}</small></div>${codeChip(p.shift)}</label>`; }).join('')}</div>`
-          : '<div class="empty" style="padding:16px">ไม่มีเพื่อนร่วมแผนก</div>'}
-        ${c.swapConsent ? '<p class="muted" style="margin:8px 2px 0">เพื่อนต้องกด "ตกลงสลับ" ก่อน แล้วระบบจะส่งให้หัวหน้าอนุมัติ</p>' : ''}`}
-      ${newS && cur ? (same ? '<div class="warn-line">กะใหม่เหมือนกะเดิม</div>' : `<div class="scsum"><div><span class="who2">คุณ</span>${codeChip(cur)}<span class="ar">→</span>${codeChip(newS)}<small>${newS.off ? 'วันหยุด' : esc(newS.name) + (newS.start ? ' ' + esc(newS.start) + '–' + esc(newS.end) : '')}</small></div>
-        ${peer ? `<div><span class="who2">${esc(peer.name.split(' ')[0])}</span>${codeChip(newS)}<span class="ar">→</span>${codeChip(cur)}<small>${cur.off ? 'วันหยุด' : esc(cur.name) + (cur.start ? ' ' + esc(cur.start) + '–' + esc(cur.end) : '')}</small></div>` : ''}</div>`) : ''}</div>
+            <div class="meta">${esc(p.name)}<small>${esc(p.empId)} · ${p.shift.off ? 'วันหยุด' : esc(shiftRange(p.shift))}${dis ? ' · กะเดียวกัน' : ''}</small></div>${codeChip(p.shift)}</label>`; }).join('')}</div>`
+          : '<div class="empty" style="padding:16px">ไม่พบเพื่อนร่วมงานในแผนก</div>'}
+        ${c.swapConsent ? '<p class="muted" style="margin:8px 2px 0">เพื่อนร่วมงานต้องยืนยัน "ตกลงสลับ" ก่อน จากนั้นระบบจะส่งคำขอให้ผู้บังคับบัญชาพิจารณาอนุมัติ</p>' : ''}`}
+      ${newS && cur ? (same ? '<div class="warn-line">กะใหม่ตรงกับกะเดิม กรุณาเลือกกะอื่น</div>' : `<div class="scsum"><div><span class="who2">ท่าน</span>${codeChip(cur)}<span class="ar">→</span>${codeChip(newS)}<small>${newS.off ? 'วันหยุด' : esc(shiftRange(newS))}</small></div>
+        ${peer ? `<div><span class="who2">${esc(peer.name.split(' ')[0])}</span>${codeChip(newS)}<span class="ar">→</span>${codeChip(cur)}<small>${cur.off ? 'วันหยุด' : esc(shiftRange(cur))}</small></div>` : ''}</div>`) : ''}</div>
 
     <div class="card"><h2><span class="n">${n++}</span>เหตุผล</h2>
-      <textarea class="inp" maxlength="300" placeholder="เช่น ติดธุระช่วงเช้า / เรียนต่อวันเสาร์" oninput="SCV.reason=this.value;const b=$('#scBtn');if(b)b.disabled=!(${newS && !same && (SCV.mode === 'change' || !!peer) ? 'true' : 'false'}&&this.value.trim())">${esc(SCV.reason)}</textarea></div>
+      <textarea class="inp" maxlength="300" placeholder="เช่น มีภารกิจส่วนตัวช่วงเช้า / ศึกษาต่อในวันเสาร์" oninput="SCV.reason=this.value;const b=$('#scBtn');if(b)b.disabled=!(${newS && !same && (SCV.mode === 'change' || !!peer) ? 'true' : 'false'}&&this.value.trim())">${esc(SCV.reason)}</textarea></div>
 
     <div class="submitbar"><button id="scBtn" class="btn" ${canSend ? '' : 'disabled'} onclick="submitShiftChg()">${SCV.mode === 'swap' ? 'ส่งคำขอสลับกะ' : 'ส่งคำขอเปลี่ยนกะ'}</button></div>
 
-    <h3 style="margin:18px 4px 10px;font-size:16px">คำขอเปลี่ยนกะของฉัน</h3>
+    <h3 style="margin:18px 4px 10px;font-size:16px">รายการคำขอเปลี่ยนกะ</h3>
     ${mine === null ? spin : mine.length ? mine.map(r => shiftCard(r, 'my')).join('') : '<div class="empty"><span class="ic">🔁</span>ยังไม่มีคำขอเปลี่ยนกะ</div>'}`;
   if (SCV.peers) ensurePhotos(SCV.peers.items.map(p => p.empId));
 }
@@ -1139,11 +1237,11 @@ function shiftCard(r, mode) {
   const [, mm, dd] = r.date.split('-').map(Number), meId = S.me && S.me.empId;
   const sel = mode === 'pend' && S.pend.sel[r.id], peerSide = r.peerId === meId && r.empId !== meId;
   const st = r.status === 'รอเพื่อนตอบรับ' ? 'style="background:#EDE9FE;color:#5B21B6"' : '';
-  return `<div class="req ${sel ? 'sel' : ''}" ${mode === 'pend' ? `onclick="togglePend(${jsq(r.id)},event)"` : ''}>
+  return `<div class="req k-sc ${sel ? 'sel' : ''}" ${mode === 'pend' ? `onclick="togglePend(${jsq(r.id)},event)"` : ''}>
     ${mode === 'pend' ? `<input type="checkbox" ${sel ? 'checked' : ''} style="margin-top:14px" tabindex="-1" aria-label="เลือก">` : ''}
     <div class="date sc"><small>${TH_D[dow(r.date)]}</small><b>${dd}</b><small>${TH_M[mm - 1]}</small></div>
     <div class="body">
-      <div class="top"><span class="time">${esc(r.mode)}</span><span class="pill ${esc(r.status)}" ${st}>${esc(r.status)}</span></div>
+      <div class="top"><span class="time"><span class="ktag k-sc">กะ</span>${esc(r.mode)}</span><span class="pill ${esc(r.status)}" ${st}>${esc(r.status)}</span></div>
       <div class="sub2">${peerSide ? `กะของคุณ: ${esc(r.newLabel)} → <b>${esc(r.oldLabel)}</b>` : `${esc(r.oldLabel)} → <b>${esc(r.newLabel)}</b>`}</div>
       ${mode !== 'my' || peerSide ? `<div class="who">${avatar(r.empId, r.name, 28)}<span>${peerSide ? 'จาก ' : ''}${esc(r.name)} <span class="muted" style="font-weight:400">${esc(r.empId)} · ${esc(r.dept)}</span></span></div>` : ''}
       ${r.peerId && !peerSide ? `<div class="sub2">🔁 สลับกับ ${esc(r.peerName)} (${esc(r.newLabel)} → ${esc(r.oldLabel)})</div>` : ''}
@@ -1164,26 +1262,37 @@ async function refreshPending() {
   Object.keys(S.pend.sel).forEach(id => { if (!S.pend.items.find(r => r.id === id)) delete S.pend.sel[id]; });
   if (S.tab === 'pend' && !userBusy()) viewPend(); else updateNav();
 }
+const PK = { all: ['ทั้งหมด', ''], ot: ['OT', 'k-ot'], leave: ['ลา', 'k-lv'], shift: ['เปลี่ยนกะ', 'k-sc'] };
+const kindOf = r => r.kind === 'leave' ? 'leave' : r.kind === 'shift' ? 'shift' : 'ot';
 function viewPend() {
   const v = $('#view');
   if (!S.pend.items) { v.innerHTML = spin; refreshPending(); return; }
-  const items = S.pend.items, sel = Object.keys(S.pend.sel).filter(k => S.pend.sel[k]);
-  const allOn = items.length && sel.length === items.length;
-  const chosen = items.filter(r => S.pend.sel[r.id]), hrs = chosen.filter(r => !r.kind || r.kind === 'ot').reduce((a, r) => a + r.hours, 0);
-  const lvN = items.filter(r => r.kind === 'leave').length, chosenLv = chosen.filter(r => r.kind === 'leave').length, scN = items.filter(r => r.kind === 'shift').length;
+  const all = S.pend.items, cnt = { all: all.length, ot: 0, leave: 0, shift: 0 };
+  all.forEach(r => cnt[kindOf(r)]++);
+  let k = S.pend.kind || 'all';
+  if (k !== 'all' && !cnt[k]) k = 'all';
+  const items = k === 'all' ? all : all.filter(r => kindOf(r) === k);
+  const sel = Object.keys(S.pend.sel).filter(id => S.pend.sel[id] && all.find(r => r.id === id));
+  const allOn = items.length && items.every(r => S.pend.sel[r.id]);
+  const chosen = all.filter(r => S.pend.sel[r.id]), hrs = chosen.filter(r => kindOf(r) === 'ot').reduce((a, r) => a + r.hours, 0);
+  const chosenLv = chosen.filter(r => kindOf(r) === 'leave').length, chosenSc = chosen.filter(r => kindOf(r) === 'shift').length;
+  const tab = key => `<button class="ptab ${key === 'all' ? 'k-all' : PK[key][1]} ${k === key ? 'on' : ''} ${cnt[key] ? '' : 'zero'}" onclick="S.pend.kind='${key}';viewPend()" ${cnt[key] || key === 'all' ? '' : 'disabled'} aria-label="${PK[key][0]} ${cnt[key]} รายการ"><i class="dot2"></i><b>${cnt[key]}</b><small>${PK[key][0]}</small></button>`;
+  const card = r => kindOf(r) === 'leave' ? leaveCard(r, 'pend') : kindOf(r) === 'shift' ? shiftCard(r, 'pend') : reqCard(r, 'pend');
+  const grp = key => { const list = items.filter(r => kindOf(r) === key); return list.length ? `<div class="pgroup"><i style="background:var(--${PK[key][1]})"></i>${PK[key][0]} <span class="muted" style="font-weight:500">${list.length} รายการ</span></div>${list.map(card).join('')}` : ''; };
   v.innerHTML = `
-    <div class="card" style="margin-top:14px;display:flex;align-items:center;gap:10px;padding:12px 14px">
-      <div style="flex:1"><b>${items.length}</b> รายการรออนุมัติ<div class="muted">OT ${items.length - lvN - scN} · ลา ${lvN} · เปลี่ยนกะ ${scN} — แตะการ์ดเพื่อเลือกหลายรายการ</div></div>
-      ${items.length ? `<button class="btn sm sec" onclick="pendAll(${!allOn})">${allOn ? 'ล้าง' : 'เลือกทั้งหมด'}</button>` : ''}
+    <div class="ptabs">${['all', 'ot', 'leave', 'shift'].map(tab).join('')}</div>
+    <div class="card" style="display:flex;align-items:center;gap:10px;padding:12px 14px">
+      <div style="flex:1">${all.length ? `<b>${items.length}</b> รายการรออนุมัติ${k === 'all' ? '' : ' (' + PK[k][0] + ')'}<div class="muted">แตะการ์ดเพื่อเลือกหลายรายการ</div>` : '<b>ไม่มีคำขอรออนุมัติ</b>'}</div>
+      ${items.length ? `<button class="btn sm sec" onclick="pendAll(${!allOn})">${allOn ? 'ล้างการเลือก' : 'เลือกทั้งหมด'}</button>` : ''}
       <button class="btn sm sec" onclick="refreshPending()" aria-label="รีเฟรช">↻</button></div>
-    ${items.length ? items.map(r => reqCard(r, 'pend')).join('') : '<div class="empty"><span class="ic">🎉</span>ไม่มีคำขอค้างอนุมัติ</div>'}
+    ${!all.length ? '<div class="empty"><span class="ic">🎉</span>ไม่มีคำขอค้างอนุมัติ</div>' : k === 'all' ? ['ot', 'leave', 'shift'].map(grp).join('') : items.map(card).join('')}
     ${sel.length ? `<div style="height:70px"></div><div class="actionbar">
       <button class="btn sec" onclick="askReject(${jsq(sel)})">ไม่อนุมัติ (${sel.length})</button>
-      <button class="btn" onclick="doDecide(${jsq(sel)},true)">อนุมัติ ${sel.length} รายการ${hrs ? ' · OT ' + fmtH(hrs) + ' ชม.' : ''}${chosenLv ? ' · ลา ' + chosenLv : ''}</button></div>` : ''}`;
+      <button class="btn" onclick="doDecide(${jsq(sel)},true)">อนุมัติ ${sel.length} รายการ${hrs && !chosenLv && !chosenSc ? ' · ' + fmtH(hrs) + ' ชม.' : ''}</button></div>` : ''}`;
   ensurePhotos(items.map(r => r.empId));
 }
 function togglePend(id, e) { if (e && e.target.closest('button')) return; S.pend.sel[id] = !S.pend.sel[id]; viewPend(); }
-function pendAll(on) { S.pend.items.forEach(r => S.pend.sel[r.id] = on); viewPend(); }
+function pendAll(on) { const k = S.pend.kind || 'all'; S.pend.items.filter(r => k === 'all' || kindOf(r) === k).forEach(r => S.pend.sel[r.id] = on); viewPend(); }
 function askReject(ids) {
   sheet(`<h3>ไม่อนุมัติ ${ids.length} รายการ</h3><label class="lbl" for="rjNote">เหตุผล (ไม่บังคับ) — พนักงานจะเห็นข้อความนี้</label>
     <textarea id="rjNote" class="inp" maxlength="300" placeholder="เช่น ยอดผลิตไม่ถึงเป้า ไม่ต้องทำ OT"></textarea>
@@ -1194,7 +1303,7 @@ async function doDecide(ids, approve, note) {
   const j = await call('decide', { ids, approve, note: note || '' }, { allowFail: true });
   const res = j.results || [], okN = res.filter(r => r.ok).length, fail = res.filter(r => !r.ok);
   if (okN) toast((approve ? 'อนุมัติ ' : 'ไม่อนุมัติ ') + okN + ' รายการแล้ว');
-  if (fail.length) sheet(`<h3>มี ${fail.length} รายการที่ทำไม่ได้</h3>${fail.map(f => `<div class="res"><div class="ic">❌</div><div><b>${esc(f.id)}</b><small>${esc(f.error)}</small></div></div>`).join('')}<div class="btns"><button class="btn sec" onclick="closeSheet()">ปิด</button></div>`);
+  if (fail.length) sheet(`<h3>ดำเนินการไม่สำเร็จ ${fail.length} รายการ</h3>${fail.map(f => `<div class="res"><div class="ic">❌</div><div><b>${esc(f.id)}</b><small>${esc(f.error)}</small></div></div>`).join('')}<div class="btns"><button class="btn sec" onclick="closeSheet()">ปิด</button></div>`);
   else if (!j.ok && j.error) toast(j.error);
   ids.forEach(id => delete S.pend.sel[id]);
   S.data.dash = null; S.data.search = null; S.my.items = null; S.lvCache = {}; S.ros.data = null; SCV.data = null;
@@ -1226,7 +1335,7 @@ async function viewKey() {
   if (!KEY.data || KEY.data.k !== k) {
     v.innerHTML = spin;
     const j = await call('keyList', { month: D.month, dept: D.dept, kind: KEY.kind, state: KEY.state }, { quiet: true });
-    if (!j.ok) { v.innerHTML = '<div class="empty">' + esc(j.error || 'โหลดไม่ได้') + '</div>'; return; }
+    if (!j.ok) { v.innerHTML = '<div class="empty">' + esc(j.error || 'ไม่สามารถโหลดข้อมูลได้') + '</div>'; return; }
     KEY.data = Object.assign(j, { k }); KEY.sel = {};
     if (S.tab !== 'data' || S.data.view !== 'key') return;
   }
@@ -1279,7 +1388,7 @@ function copyText(t) {
   const done = () => toast('คัดลอก: ' + (t.length > 30 ? t.slice(0, 30) + '…' : t));
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => fallbackCopy(t, done)); else fallbackCopy(t, done);
 }
-function fallbackCopy(t, done) { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('คัดลอกไม่ได้'); } a.remove(); }
+function fallbackCopy(t, done) { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('ไม่สามารถคัดลอกได้'); } a.remove(); }
 async function keyDownload(fmt) {
   const d = KEY.data, head = ['ประเภท', 'เลขที่คำขอ', 'รหัสพนักงาน', 'ชื่อ-สกุล', 'แผนก', 'เมนู OT / ประเภทลา', 'วันที่ / ตั้งแต่', 'ถึง', 'เวลาเริ่ม', 'เวลาสิ้นสุด', 'ชั่วโมงสุทธิ', 'จำนวนวัน', 'รูปแบบ', 'เหตุผล', 'อนุมัติโดย', 'อนุมัติเมื่อ', 'สถานะคีย์'];
   const rows = d.items.map(x => [x.source === 'OT' ? 'OT' : x.source === 'LEAVE' ? 'ลา' : 'ยกเลิกลา', x.requestId, x.empId, x.empName, x.dept, x.source === 'OT' ? x.otMenuType : x.leaveType,
@@ -1367,7 +1476,7 @@ async function impPick(input) {
     IMP.file = f.name; IMP.sheets = IMP.wb.SheetNames; IMP.sheet = IMP.sheets[0];
     loading(false);
     impReadSheet();
-  } catch (e) { loading(false); toast(e.message || 'อ่านไฟล์ไม่ได้'); }
+  } catch (e) { loading(false); toast(e.message || 'ไม่สามารถอ่านไฟล์ได้'); }
 }
 function impReadSheet() {
   const ws = IMP.wb.Sheets[IMP.sheet];
@@ -1489,6 +1598,7 @@ async function viewPeople() {
  *  DEMO MODE — ข้อมูลจำลองในเบราว์เซอร์ ใช้ทดลองหน้าตาแอปเท่านั้น
  * ================================================================== */
 let DEMO_USER = 'S001';
+const demoSite = e => ({ E007: 'วิศวกรรมสิ่งแวดล้อม', E003: 'บ่อบำบัด' })[e.empId] || ({ PRD: 'คัดแยกขยะ', PCK: 'บ่อบำบัด', MT: 'วิศวกรรมระบบ', MGT: 'ธุรการ', HR: 'ธุรการ' })[e.deptId] || 'อื่น ๆ';
 const DEMO_DB = (() => {
   const shifts = [{ code: 'D', name: 'กะปกติ', start: '08:00', end: '17:00', off: false }, { code: 'A', name: 'กะเช้า', start: '06:00', end: '14:00', off: false },
     { code: 'B', name: 'กะบ่าย', start: '14:00', end: '22:00', off: false }, { code: 'C', name: 'กะดึก', start: '22:00', end: '06:00', off: false },
@@ -1534,7 +1644,7 @@ const DEMO_DB = (() => {
   mkLv('E001', 'V', addDays(t, 10), addDays(t, 12), 'รออนุมัติ', 'เต็มวัน', '', '', 'พักผ่อนกับครอบครัว');
   mkLv('E002', 'S', addDays(t, -1), addDays(t, -1), 'รออนุมัติ', 'เต็มวัน', '', '', 'ปวดท้อง ไปพบแพทย์');
   mkLv('E003', 'BU', addDays(t, 3), addDays(t, 3), 'รออนุมัติ', 'รายชั่วโมง', '08:00', '12:00', 'ธุระส่วนตัว');
-  const lbl = s => s.off ? 'วันหยุด (' + s.code + ')' : s.code + ' ' + s.start + '-' + s.end;
+  const lbl = s => s.off ? 'วันหยุด' : s.start + '-' + s.end;
   const scs = []; let sseq = 1;
   const mkSc = (empId, date, newCode, peerId, status, reason) => { const e = emps.find(x => x.empId === empId), o = shiftOf(e, date), p = peerId && emps.find(x => x.empId === peerId);
     const n = p ? shiftOf(p, date) : shifts.find(x => x.code === newCode);
@@ -1545,7 +1655,7 @@ const DEMO_DB = (() => {
   return { shifts, depts, emps, roster, shiftOf, reasons, reqs, seq, otTypes, LT, lvs, lseq, scs, sseq, lbl };
 })();
 function demoSwitch(u) {
-  DEMO_USER = u; S.photos = {}; S.me = null; S.rendered = false; S.meSig = ''; S.lvCache = {}; SCV.data = null; SCV.peers = null; S.tab = 'req'; S.my.items = null; S.pend = { items: null, sel: {} }; S.ros.data = null; S.ros.scope = 'me';
+  DEMO_USER = u; S.photos = {}; S.me = null; S.rendered = false; S.meSig = ''; S.lvCache = {}; SCV.data = null; SCV.peers = null; S.tab = 'req'; S.my.items = null; S.pend = { items: null, sel: {} }; S.ros.data = null; S.ros.scope = 'me'; S.ros.view = 'grid'; S.ros.init = false; SS.week = SS.month = null; RD.data = null;
   Object.assign(S.data, { view: 'dash', dash: null, search: null, people: null, dept: '' }); Object.assign(S.form, { sel: {}, mode: 'self', start: '', teamShift: null });
   loadMe();
 }
@@ -1593,13 +1703,23 @@ async function demoApi(a, d) {
     case 'roster': { const days = Array.from({ length: 7 }, (_, i) => addDays(d.start, i));
       const rows = demoPeople(d.scope, d.dept).map(e => ({ empId: e.empId, name: e.name, dept: e.dept, cells: days.map(x => demoCell(e, x)) }));
       return { ok: true, days, rows, sum: days.map((x, i) => ({ leave: rows.filter(r => r.cells[i].leave && !r.cells[i].leave.time).length })), flags: appr ? rows.reduce((a, r) => a + r.cells.filter(c => c.flag).length, 0) : 0 }; }
+    case 'siteSummary': { const ppl = demoPeople(d.scope || 'dept', d.dept); let days = [];
+      if (d.mode === 'month') { const ym = d.month || t.slice(0, 7), n = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate(); for (let i = 1; i <= n; i++) days.push(ym + '-' + String(i).padStart(2, '0')); }
+      else days = Array.from({ length: 7 }, (_, i) => addDays(d.start || monday(t), i));
+      const st = {}; ppl.forEach(e => { const k = demoSite(e), x = st[k] = st[k] || { site: k, total: 0, days: days.map(() => ({ work: 0, leave: 0, off: 0 })) }; x.total++;
+        days.forEach((day, i) => { const c = demoCell(e, day), kk = c.leave && !c.leave.time ? 'leave' : c.off ? 'off' : 'work'; x.days[i][kk]++; }); });
+      const order = ['วิศวกรรมระบบ', 'วิศวกรรมสิ่งแวดล้อม', 'ธุรการ', 'คัดแยกขยะ', 'บ่อบำบัด'];
+      const sites = Object.values(st).sort((a, b) => order.indexOf(a.site) - order.indexOf(b.site)).map(x => { const sm = f => x.days.reduce((a, y) => a + y[f], 0); return Object.assign(x, { workDays: sm('work'), leaveDays: sm('leave'), offDays: sm('off'), avgWork: Math.round(sm('work') / days.length * 10) / 10 }); });
+      return { ok: true, mode: d.mode, days, total: ppl.length, sites, totals: days.map((_, i) => ({ work: sites.reduce((a, x) => a + x.days[i].work, 0), leave: sites.reduce((a, x) => a + x.days[i].leave, 0), off: sites.reduce((a, x) => a + x.days[i].off, 0) })) }; }
     case 'rosterDay': { const ppl = demoPeople(d.scope || 'dept', d.dept), out = { ok: true, date: d.date, holiday: '', total: ppl.length, working: 0, groups: [], leave: [], off: [], moved: [], flags: [] }, g = {};
       ppl.forEach(e => { const c = demoCell(e, d.date), who = { empId: e.empId, name: e.name, dept: e.dept, position: e.role };
         if (c.flag && appr) out.flags.push(Object.assign({ flag: c.flag }, who)); if (c.moved) out.moved.push(Object.assign({ moved: c.moved }, who));
         if (c.leave) out.leave.push(Object.assign({ leave: c.leave }, who)); if (c.leave && !c.leave.time) return;
         if (c.off) { out.off.push(Object.assign({ reason: 'วันหยุด' }, who)); return; }
         (g[c.code] = g[c.code] || Object.assign({}, c, { people: [] })).people.push(Object.assign({ partialLeave: c.leave ? c.leave.time : '' }, who)); out.working++; });
-      out.groups = Object.values(g).sort((a, b) => String(a.start).localeCompare(String(b.start))); return out; }
+      out.groups = Object.values(g).sort((a, b) => String(a.start).localeCompare(String(b.start)));
+      const ss = await demoApi('siteSummary', { mode: 'week', start: d.date, scope: d.scope, dept: d.dept });
+      out.bySite = ss.sites.map(x => Object.assign({ site: x.site, total: x.total }, x.days[0])); out.counts = ss.totals[0]; return out; }
     case 'leaveCheck': { const issues = []; const m = d.month || t.slice(0, 7); demoPeople('team').forEach(e => { for (let i = 1; i <= 31; i++) { const x = m + '-' + String(i).padStart(2, '0'); const c = demoCell(e, x); if (c.flag) issues.push({ date: x, name: e.name, code: c.code, issue: c.flag }); } });
       const kinds = {}; issues.forEach(x => { kinds[x.issue.split(' (')[0]] = (kinds[x.issue.split(' (')[0]] || 0) + 1; }); return { ok: true, count: issues.length, kinds, issues }; }
     case 'moveLeave': { const old = db.lvs.find(x => x.id === d.id && x.empId === me.empId); if (!old) return { ok: false, error: 'ไม่พบใบลาเดิม' };
@@ -1624,7 +1744,7 @@ async function demoApi(a, d) {
     case 'submitShift': { if (!String(d.reason || '').trim()) return { ok: false, error: 'กรุณาระบุเหตุผล' };
       if (db.scs.find(r => r.date === d.date && (r.empId === me.empId || r.peerId === me.empId) && /^รอ/.test(r.status))) return { ok: false, error: 'มีคำขอเปลี่ยนกะวันนี้ค้างอยู่แล้ว' };
       const o = db.shiftOf(me, d.date), p = d.mode === 'swap' && db.emps.find(x => x.empId === d.peerId), n = p ? db.shiftOf(p, d.date) : db.shifts.find(x => x.code === d.code);
-      if (!n || n.code === o.code) return { ok: false, error: 'กะใหม่เหมือนกะเดิม' };
+      if (!n || n.code === o.code) return { ok: false, error: 'กะใหม่ตรงกับกะเดิม กรุณาเลือกกะอื่น' };
       const r = { kind: 'shift', id: 'SC' + t.slice(2, 4) + t.slice(5, 7) + '-' + String(db.sseq++).padStart(5, '0'), empId: me.empId, name: me.name, dept: me.dept, mode: p ? 'สลับกะ' : 'เปลี่ยนกะ', date: d.date,
         oldCode: o.code, oldLabel: db.lbl(o), newCode: n.code, newLabel: db.lbl(n), peerId: p ? p.empId : '', peerName: p ? p.name : '', reason: d.reason, status: p ? 'รอเพื่อนตอบรับ' : 'รออนุมัติ', by: '', note: '' };
       db.scs.push(r); return { ok: true, req: r, notice: p ? 'ส่งคำขอให้ ' + p.name + ' ตอบรับแล้ว — จำลอง' : 'ส่งแจ้งเตือนถึงผู้อนุมัติ (' + name(me.approvers[0]) + ') แล้ว — จำลอง' }; }
@@ -1658,7 +1778,7 @@ async function demoApi(a, d) {
     case 'decide': return { ok: true, results: d.ids.map(id => { const r = db.reqs.concat(db.lvs, db.scs).find(x => x.id === id);
       if (r && r.kind === 'leave' && d.approve && r.repl) { const o = db.lvs.find(x => x.id === r.repl); if (o && o.status === 'อนุมัติ') { o.status = 'เปลี่ยนวันแล้ว'; o.note = 'ย้ายไป ' + r.id; } }
       if (r && r.kind === 'shift' && d.approve && r.status === 'รออนุมัติ') { db.roster[r.empId + '|' + r.date] = r.newCode; if (r.peerId) db.roster[r.peerId + '|' + r.date] = r.oldCode; } if (!r || r.status !== 'รออนุมัติ') return { id, ok: false, error: 'ถูกดำเนินการแล้ว' }; r.status = d.approve ? 'อนุมัติ' : 'ไม่อนุมัติ'; r.by = me.name; r.note = d.note || ''; return { id, ok: true }; }) };
-    case 'withdraw': { const r = db.reqs.concat(db.lvs, db.scs).find(x => x.id === d.id && x.empId === me.empId); if (!r || !/^รอ/.test(r.status)) return { ok: false, error: 'ยกเลิกไม่ได้' }; r.status = 'ยกเลิก'; r.by = me.name; r.note = 'พนักงานยกเลิกเอง'; return { ok: true }; }
+    case 'withdraw': { const r = db.reqs.concat(db.lvs, db.scs).find(x => x.id === d.id && x.empId === me.empId); if (!r || !/^รอ/.test(r.status)) return { ok: false, error: 'ไม่สามารถยกเลิกได้' }; r.status = 'ยกเลิก'; r.by = me.name; r.note = 'พนักงานยกเลิกคำขอ'; return { ok: true }; }
     case 'search': case 'dashboard': {
       const dn = d.dept ? db.depts.find(x => x.id === d.dept).name : '';
       const base = db.reqs.filter(r => scope.has(r.empId) && (!dn || r.dept === dn));
@@ -1685,7 +1805,7 @@ async function demoApi(a, d) {
         months: { [d.startYm]: 1 }, unknownRows: [], unknownCodes: {}, sample: rows.slice(0, 3).map(r => ({ empId: r[0], name: r.slice(0, 3).join(' '), codes: r.slice(-n, -n + 10) })) };
     }
     case 'photos': { const out = {}; (d.ids || []).forEach(id => out[id] = (db.photos || {})[id] || ''); return { ok: true, map: out }; }
-    case 'setPhoto': { if (d.empId !== me.empId && !admin) return { ok: false, error: 'เปลี่ยนรูปได้เฉพาะของตัวเอง' }; db.photos = db.photos || {}; db.photos[d.empId] = d.data || ''; return { ok: true, empId: d.empId, src: d.data || '' }; }
+    case 'setPhoto': { if (d.empId !== me.empId && !admin) return { ok: false, error: 'สามารถเปลี่ยนรูปได้เฉพาะของตนเองเท่านั้น' }; db.photos = db.photos || {}; db.photos[d.empId] = d.data || ''; return { ok: true, empId: d.empId, src: d.data || '' }; }
     case 'people': if (!admin) return { ok: false, error: 'เฉพาะ Admin' };
       return { ok: true, issues: [], items: db.emps.map((e, i) => ({ empId: e.empId, name: e.name, dept: e.dept, position: e.position, role: e.role, active: true, registered: i % 4 !== 3, shift: e.shift, approvers: e.approvers.map(name) })) };
   }
