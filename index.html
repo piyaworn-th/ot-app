@@ -187,6 +187,14 @@
   .tsel{font-variant-numeric:tabular-nums}
   .inp.fixed{display:flex;align-items:center;gap:6px;background:var(--muted-soft);color:var(--ink2);font-variant-numeric:tabular-nums}.inp.fixed small{color:var(--ink3)}
   .winbox.free{background:var(--muted-soft);color:var(--ink)}
+  .rc.holw{background:#FFE3BF;border-radius:8px}.rc.holw .code{box-shadow:0 0 0 2.5px #F97316}.rc.holw .mk.hw{position:absolute;top:-2px;right:0;font-size:10px;font-style:normal}
+  .rgrid th.hol,.mgrid th.hol{color:#C2410C;font-weight:700}
+  .holcard{border:1.5px solid #F6C58A;background:linear-gradient(180deg,#FFF6EA,#fff)}
+  .holrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #F0F3F5}
+  .holrow .hd{flex:none;width:54px;text-align:center;border-radius:10px;background:#FFE8CC;color:#9A3412;padding:4px 0;line-height:1.15}
+  .holrow .hd b{display:block;font-size:20px}.holrow .hd small{font-size:11.5px}
+  .holrow .hn{flex:1;min-width:0}.holrow .hn small{display:block;color:var(--ink3)}
+  .hwlist{margin:4px 0 6px 64px;font-size:14px;color:var(--ink2)}.hwlist div{padding:2px 0}
   .winbox{display:flex;flex-direction:column;gap:2px;border-radius:12px;padding:12px 14px;background:var(--accent-soft);color:#0B4A5C}
   .winbox span{font-size:14px;color:var(--ink2)}.winbox.hol{background:var(--hol-soft);color:#3F2E9C}
   .durs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -1049,10 +1057,10 @@ async function viewRos() {
     ${self ? `<div class="card daylist">${d.days.map((day, i) => { const s = self.cells[i]; return `<div class="d ${day === t ? 'today' : ''}">
         <div class="w">${TH_D[dow(day)]} ${thShort(day)}${day === t ? '<br><small>วันนี้</small>' : ''}</div>${s.leave && !s.leave.time ? `<span class="code lvchip ${isPend(s.leave.status) ? 'pend' : ''}">ลา</span>` : codeChip(s)}<div>${s.planLeave && !s.leave ? esc(s.name) : shiftText(s)}</div>${day >= addDays(t, -(S.cfg.shiftBack || 7)) ? `<button class="chg" onclick="openShiftChg('${day}')">เปลี่ยน</button>` : ''}
         ${s.leave ? `<div class="lvline">🧳 ${esc(s.leave.type)}${s.leave.time ? ' ' + esc(s.leave.time) : ''} · ${esc(s.leave.status)}${s.leave.from ? ' · ย้ายมาจาก ' + esc(s.leave.from) : ''}</div>` : ''}${s.moved ? `<div class="lvline" style="color:#64748B">↪ ย้ายวันลาไป ${esc(s.moved.to)}</div>` : ''}</div>`; }).join('')}</div>`
-    : siteWeekCard() + `<div class="card" style="padding:10px 8px"><h2 style="margin:4px 6px 10px">ตารางกะรายบุคคล</h2>${d.rows.length ? `<table class="rgrid"><thead><tr><th>พนักงาน</th>${d.days.map(day => `<th class="${day === t ? 'today' : ''}">${TH_D[dow(day)]}<br>${Number(day.slice(8))}</th>`).join('')}</tr></thead>
+    : siteWeekCard() + `<div class="card" style="padding:10px 8px"><h2 style="margin:4px 6px 10px">ตารางกะรายบุคคล</h2>${d.rows.length ? `<table class="rgrid"><thead><tr><th>พนักงาน</th>${d.days.map((day, i) => { const h = d.rows.some(r => r.cells[i] && r.cells[i].holiday); return `<th class="${day === t ? 'today' : ''} ${h ? 'hol' : ''}" ${h ? 'title="วันหยุดบริษัท"' : ''}>${h ? '🎌' : TH_D[dow(day)]}<br>${Number(day.slice(8))}</th>`; }).join('')}</tr></thead>
         <tbody>${d.rows.map(r => `<tr><td>${esc(r.name)}<small>${esc(r.dept)}</small></td>${r.cells.map((c, i) => rosCell(c, r, d.days[i])).join('')}</tr>`).join('')}</tbody>
         ${d.sum ? `<tfoot><tr><td>ผู้ลา (คน)</td>${d.sum.map((x, i) => `<td style="cursor:pointer" onclick="RD.date='${d.days[i]}';S.ros.view='day';viewRos()">${x.leave || ''}</td>`).join('')}</tr></tfoot>` : ''}</table>` : '<div class="empty">ไม่มีพนักงานในขอบเขตนี้</div>'}</div>`}
-    <div class="card"><h2>คำอธิบายสัญลักษณ์</h2><p class="muted" style="margin:-6px 0 10px">ตัวเลขในช่อง คือ เวลาเข้างาน เช่น 8 = 08:00 น.</p><div class="legend" style="margin:0;flex-direction:column;gap:8px">${legend}
+    <div class="card"><h2>คำอธิบายสัญลักษณ์</h2><p class="muted" style="margin:-6px 0 10px">ตัวเลขในช่อง คือ เวลาเข้างาน เช่น 8 = 08:00 น. · ช่องสีส้ม 🎌 = มาทำงานวันหยุดประเพณีบริษัท</p><div class="legend" style="margin:0;flex-direction:column;gap:8px">${legend}
       <span><span class="code lvchip">ลา</span> ลาทั้งวัน (อนุมัติแล้ว) · <span class="code lvchip pend">ลา</span> รออนุมัติ</span>
       <span>🟣 ลาบางช่วง · ⚪ ย้ายวันลาออกไปแล้ว${isAppr() ? ' · 🔴 ไม่ตรงใบลา' : ''} — แตะที่ช่องเพื่อดูรายละเอียด</span></div>
       <p class="muted" style="margin:10px 0 0">หากต้องการเปลี่ยนกะ กรุณาเลือกเมนู "เปลี่ยนกะ" ด้านบน เมื่อได้รับอนุมัติ ระบบจะปรับปรุงตารางกะให้โดยอัตโนมัติ</p></div>`;
@@ -1063,7 +1071,8 @@ function rosCell(c, r, day) {
   const lv = c.leave, full = lv && !lv.time, pend = lv && isPend(lv.status);
   const inner = full ? `<span class="code lvchip ${pend ? 'pend' : ''}" title="${esc(lv.type)}">ลา</span>` : codeChip(c);
   const marks = (lv && lv.time ? '<i class="mk half" title="ลาบางช่วง"></i>' : '') + (c.moved ? '<i class="mk mv" title="ย้ายวันลา"></i>' : '') + (c.flag ? '<i class="mk fl" title="ไม่ตรงใบลา"></i>' : '');
-  return `<td class="rc" onclick="rosCellInfo(${jsq(r.empId)},'${day}')">${inner}${marks}</td>`;
+  const hw = c.holiday && !c.off && !full;   // มาทำงานวันหยุดประเพณีบริษัท
+  return `<td class="rc ${hw ? 'holw' : ''}" style="position:relative" onclick="rosCellInfo(${jsq(r.empId)},'${day}')" ${hw ? `title="มาทำงานวันหยุดบริษัท: ${esc(c.holiday)}"` : ''}>${inner}${marks}${hw ? '<i class="mk hw">🎌</i>' : ''}</td>`;
 }
 function rosCellInfo(empId, day) {
   const d = S.ros.data, r = d.rows.find(x => x.empId === empId), c = r && r.cells[d.days.indexOf(day)];
@@ -1102,7 +1111,7 @@ function siteWeekCard() {
   if (!w || w.key !== S.ros.start + S.ros.scope + S.ros.dept) return `<div class="card"><h2>ภาพรวมรายสัปดาห์ตามจุดงาน</h2>${spin}</div>`;
   const t = today();
   return `<div class="card"><h2>ภาพรวมรายสัปดาห์ตามจุดงาน</h2><p class="muted" style="margin:-6px 0 10px">ตัวเลข = จำนวนผู้มาปฏิบัติงาน · ตัวเลขสีแดง = จำนวนผู้ลา</p>
-    <div class="hscroll"><table class="mgrid"><thead><tr><th></th>${w.days.map(d => `<th class="${dow(d) === 0 ? 'we' : ''}" style="${d === t ? 'color:var(--accent)' : ''}">${TH_D[dow(d)]}<br>${+d.slice(8)}</th>`).join('')}<th>ลารวม</th></tr></thead>
+    <div class="hscroll"><table class="mgrid"><thead><tr><th></th>${w.days.map(d => `<th class="${dow(d) === 0 ? 'we' : ''} ${(w.holidays || []).includes(d) ? 'hol' : ''}" style="${d === t ? 'color:var(--accent)' : ''}">${(w.holidays || []).includes(d) ? '🎌' : TH_D[dow(d)]}<br>${+d.slice(8)}</th>`).join('')}<th>ลารวม</th></tr></thead>
     <tbody>${w.sites.map(x => `<tr><td class="s">${esc(x.site)}<br><small style="color:var(--ink3)">${x.total} คน</small></td>${x.days.map((c, i) => cellHeat(c, x.total, w.days[i])).join('')}<td><b class="l" style="color:var(--bad)">${x.leaveDays || '-'}</b></td></tr>`).join('')}
     ${w.sites.length > 1 ? `<tr><td class="s">รวม</td>${w.totals.map((c, i) => cellHeat(c, w.total, w.days[i], true)).join('')}<td><b style="color:var(--bad)">${w.sites.reduce((a, x) => a + x.leaveDays, 0) || '-'}</b></td></tr>` : ''}</tbody></table></div></div>`;
 }
@@ -1123,12 +1132,13 @@ async function viewRosMonth() {
       <div class="stat k-leave"><small>วันลารวม</small><b>${sum('leaveDays')}</b></div>
       <div class="stat k-off"><small>พนักงาน</small><b>${m.total}</b></div>
     </div>
-    <div class="card"><h2>สรุปรายเดือนตามจุดงาน</h2><table class="sitet"><thead><tr><th>จุดงาน</th><th>คน</th><th>เฉลี่ยมา/วัน</th><th>วันลา</th><th>วันหยุด</th></tr></thead>
-      <tbody>${m.sites.map(x => `<tr><td>${esc(x.site)}${bar3(x.workDays, x.leaveDays, x.offDays)}</td><td>${x.total}</td><td class="w">${x.avgWork}</td><td class="l">${x.leaveDays || '-'}</td><td class="o">${x.offDays}</td></tr>`).join('')}</tbody>
-      ${m.sites.length > 1 ? `<tfoot><tr><td>รวม</td><td>${m.total}</td><td class="w">${Math.round(sum('workDays') / n * 10) / 10}</td><td class="l">${sum('leaveDays')}</td><td class="o">${sum('offDays')}</td></tr></tfoot>` : ''}</table>
+    ${(m.holidays || []).length ? `<div class="card holcard"><h2>🎌 วันหยุดประเพณีบริษัทเดือนนี้</h2>${m.holidays.map(d => { const i = m.days.indexOf(d); return `<div class="dprow" onclick="RD.date='${d}';S.ros.view='day';viewRos()" style="cursor:pointer"><div><b>${thShort(d)}</b> ${esc((m.holidayNames || {})[d] || '')}</div><span class="pill" style="background:#FFE8CC;color:#9A3412">มาทำงาน ${m.totals[i].holWork} คน</span></div>`; }).join('')}</div>` : ''}
+    <div class="card"><h2>สรุปรายเดือนตามจุดงาน</h2><table class="sitet"><thead><tr><th>จุดงาน</th><th>คน</th><th>เฉลี่ยมา/วัน</th><th>วันลา</th><th>วันหยุด</th>${(m.holidays || []).length ? '<th>🎌 มาวันหยุดบริษัท</th>' : ''}</tr></thead>
+      <tbody>${m.sites.map(x => `<tr><td>${esc(x.site)}${bar3(x.workDays, x.leaveDays, x.offDays)}</td><td>${x.total}</td><td class="w">${x.avgWork}</td><td class="l">${x.leaveDays || '-'}</td><td class="o">${x.offDays}</td>${(m.holidays || []).length ? `<td style="color:#C2410C;font-weight:700">${x.holWorkDays || '-'}</td>` : ''}</tr>`).join('')}</tbody>
+      ${m.sites.length > 1 ? `<tfoot><tr><td>รวม</td><td>${m.total}</td><td class="w">${Math.round(sum('workDays') / n * 10) / 10}</td><td class="l">${sum('leaveDays')}</td><td class="o">${sum('offDays')}</td>${(m.holidays || []).length ? `<td style="color:#C2410C">${sum('holWorkDays')}</td>` : ''}</tr></tfoot>` : ''}</table>
       <p class="muted" style="margin:10px 0 0">วันลา / วันหยุด นับเป็น "คน-วัน" · แถบสี: <span style="color:var(--ok)">■</span> มา <span style="color:var(--bad)">■</span> ลา <span style="color:#A3ADB8">■</span> หยุด</p></div>
     <div class="card"><h2>รายวันทั้งเดือน</h2><p class="muted" style="margin:-6px 0 10px">ตัวเลข = จำนวนผู้มาปฏิบัติงาน · ตัวเลขสีแดง = จำนวนผู้ลา · แตะเพื่อดูรายชื่อ</p>
-      <div class="hscroll"><table class="mgrid"><thead><tr><th></th>${m.days.map(d => `<th class="${dow(d) === 0 ? 'we' : ''}">${+d.slice(8)}</th>`).join('')}</tr></thead>
+      <div class="hscroll"><table class="mgrid"><thead><tr><th></th>${m.days.map(d => `<th class="${dow(d) === 0 ? 'we' : ''} ${(m.holidays || []).includes(d) ? 'hol' : ''}" title="${esc((m.holidayNames || {})[d] || '')}">${(m.holidays || []).includes(d) ? '🎌' : ''}${+d.slice(8)}</th>`).join('')}</tr></thead>
       <tbody>${m.sites.map(x => `<tr><td class="s">${esc(x.site)}</td>${x.days.map((c, i) => cellHeat(c, x.total, m.days[i])).join('')}</tr>`).join('')}
       ${m.sites.length > 1 ? `<tr><td class="s">รวม</td>${m.totals.map((c, i) => cellHeat(c, m.total, m.days[i], true)).join('')}</tr>` : ''}</tbody></table></div></div>`;
 }
@@ -1159,6 +1169,8 @@ async function viewRosDay() {
       <div class="stat k-off"><small>หยุด</small><b>${d.counts.off}</b></div>
     </div>
     <p class="muted" style="text-align:center;margin:-4px 0 12px">จำนวนพนักงานทั้งหมด ${d.total} คน${d.leave.some(x => x.leave.time) ? ` · ลาบางช่วงเวลา ${d.leave.filter(x => x.leave.time).length} คน (นับเป็นผู้มาปฏิบัติงาน)` : ''}</p>
+    ${d.holiday ? `<div class="card holcard"><h2>🎌 มาทำงานวันหยุดประเพณี (${(d.holWork || []).length} คน)</h2><p class="muted" style="margin:-6px 0 8px">${esc(d.holiday)} · ข้อมูลจากตารางกะ (ช่องที่มีเวลากะในวันหยุดบริษัท)</p>
+      ${(d.holWork || []).length ? d.holWork.map(x => `<div class="dprow">${who(x, esc(x.shift) + ' · ' + esc(x.site || x.dept))}</div>`).join('') : '<p class="muted" style="margin:0">ไม่มีผู้มาทำงานตามตารางกะ</p>'}</div>` : ''}
     ${d.bySite.length ? `<div class="card"><h2>สรุปตามจุดงาน</h2><table class="sitet"><thead><tr><th>จุดงาน</th><th>มา</th><th>ลา</th><th>หยุด</th><th>รวม</th></tr></thead>
       <tbody>${d.bySite.map(x => `<tr><td>${esc(x.site)}${bar3(x.work, x.leave, x.off)}</td><td class="w">${x.work}</td><td class="l">${x.leave || '-'}</td><td class="o">${x.off || '-'}</td><td>${x.total}</td></tr>`).join('')}</tbody>
       ${d.bySite.length > 1 ? `<tfoot><tr><td>รวม</td><td class="w">${d.counts.work}</td><td class="l">${d.counts.leave}</td><td class="o">${d.counts.off}</td><td>${d.total}</td></tr></tfoot>` : ''}</table></div>` : ''}
@@ -1243,11 +1255,11 @@ function viewShiftChg() {
       ${SCV.mode === 'change' ? `<label class="lbl" style="margin-top:12px">เลือกกะใหม่</label>
         <div class="team-list" style="max-height:none">${uniqShifts().map(s => { const dis = cur && (s.code === cur.code || (!s.off && s.start === cur.start && s.end === cur.end) || (s.off && cur.off));
           return `<label class="member" style="${dis ? 'opacity:.45' : ''}"><input type="radio" name="scc" ${SCV.code === s.code ? 'checked' : ''} ${dis ? 'disabled' : ''} onchange="SCV.code=${jsq(s.code)};viewShiftChg()">${codeChip(s)}<div class="meta">${s.off ? 'วันหยุด' : esc(shiftRange(s))}${dis ? '<small>กะปัจจุบัน</small>' : ''}</div></label>`; }).join('')}</div>`
-      : `<label class="lbl" style="margin-top:12px">เลือกเพื่อนร่วมงานในแผนก (แสดงเวลากะของวันดังกล่าว)</label>
+      : `<label class="lbl" style="margin-top:12px">เลือกเพื่อนร่วมงานในแผนก (แสดงเวลากะของวันดังกล่าว)</label><p class="muted" style="margin:-2px 2px 8px">สลับกะได้เฉพาะพนักงาน${esc((S.me && S.me.empType) || "")}ด้วยกันเท่านั้น</p>
         ${!SCV.peers ? spin : SCV.peers.items.length ? `<div class="team-list">${SCV.peers.items.map(p => { const dis = cur && p.shift.code === cur.code;
           return `<label class="member" style="${dis ? 'opacity:.45' : ''}"><input type="radio" name="scp" ${SCV.peerId === p.empId ? 'checked' : ''} ${dis ? 'disabled' : ''} onchange="SCV.peerId=${jsq(p.empId)};viewShiftChg()">${avatar(p.empId, p.name, 36)}
             <div class="meta">${esc(p.name)}<small>${esc(p.empId)} · ${p.shift.off ? 'วันหยุด' : esc(shiftRange(p.shift))}${dis ? ' · กะเดียวกัน' : ''}</small></div>${codeChip(p.shift)}</label>`; }).join('')}</div>`
-          : '<div class="empty" style="padding:16px">ไม่พบเพื่อนร่วมงานในแผนก</div>'}
+          : '<div class="empty" style="padding:16px">ไม่พบเพื่อนร่วมงานในแผนกที่เป็นพนักงาน' + esc((S.me && S.me.empType) || 'ประเภทเดียวกัน') + '</div>'}
         ${c.swapConsent ? '<p class="muted" style="margin:8px 2px 0">เพื่อนร่วมงานต้องยืนยัน "ตกลงสลับ" ก่อน จากนั้นระบบจะส่งคำขอให้ผู้บังคับบัญชาพิจารณาอนุมัติ</p>' : ''}`}
       ${newS && cur ? (same ? '<div class="warn-line">กะใหม่ตรงกับกะเดิม กรุณาเลือกกะอื่น</div>' : `<div class="scsum"><div><span class="who2">ท่าน</span>${codeChip(cur)}<span class="ar">→</span>${codeChip(newS)}<small>${newS.off ? 'วันหยุด' : esc(shiftRange(newS))}</small></div>
         ${peer ? `<div><span class="who2">${esc(peer.name.split(' ')[0])}</span>${codeChip(newS)}<span class="ar">→</span>${codeChip(cur)}<small>${cur.off ? 'วันหยุด' : esc(shiftRange(cur))}</small></div>` : ''}</div>`) : ''}</div>
@@ -1374,15 +1386,49 @@ function viewData() {
   const D = S.data;
   const views = [['dash', 'ภาพรวม'], ['search', 'ค้นหา']];
   if (canKey()) views.push(['key', 'คีย์ HR']);
+  views.push(['hol', '🎌 วันหยุด']);
   if (isAdmin()) views.push(['import', '📤 อัปโหลดกะ'], ['people', 'พนักงาน']);
   if (!views.some(x => x[0] === D.view)) D.view = views[0][0];
   $('#view').innerHTML = `<div class="card" style="padding:10px;margin-top:14px"><div class="seg">${views.map(([k, l]) => `<button class="${D.view === k ? 'on' : ''}" onclick="S.data.view='${k}';viewData()">${l}</button>`).join('')}</div>
-    ${D.view !== 'people' && D.view !== 'import' ? `<div class="grid2" style="margin-top:10px">
+    ${D.view !== 'people' && D.view !== 'import' && D.view !== 'hol' ? `<div class="grid2" style="margin-top:10px">
       <div class="monthnav" style="margin:0;box-shadow:none;border:1.5px solid var(--line);padding:2px"><button onclick="S.data.month=addMonth(S.data.month,-1);dataReload()" aria-label="เดือนก่อน">‹</button><b style="font-size:14.5px">${thMonth(D.month)}</b><button onclick="S.data.month=addMonth(S.data.month,1);dataReload()" aria-label="เดือนถัดไป">›</button></div>
       ${isAdmin() || isClerk() ? `<select class="inp" onchange="S.data.dept=this.value;dataReload()" aria-label="แผนก"><option value="">ทุกแผนก</option>${S.depts.map(x => `<option value="${esc(x.id)}" ${D.dept === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : '<div class="muted" style="align-self:center">เฉพาะทีมของคุณ</div>'}
     </div>` : ''}</div><div id="dv"></div>`;
-  ({ dash: viewDash, search: viewSearch, key: viewKey, people: viewPeople, import: viewImport })[D.view]();
+  ({ dash: viewDash, search: viewSearch, key: viewKey, people: viewPeople, import: viewImport, hol: viewHol })[D.view]();
 }
+/* ==================================================================
+ *  วันหยุดประเพณีบริษัท: รายการทั้งปี + ผู้มาทำงานแต่ละวัน (Admin เพิ่ม/ลบได้)
+ * ================================================================== */
+const HOL = { year: '', data: null, open: {} };
+async function viewHol() {
+  const v = $('#dv'); HOL.year = HOL.year || today().slice(0, 4);
+  if (!HOL.data || HOL.data.year !== HOL.year) { v.innerHTML = spin; const j = await call('holidays', { year: HOL.year }, { quiet: true, allowFail: true }); if (!j.ok) { v.innerHTML = `<div class="empty">${esc(j.error || 'ไม่สามารถโหลดข้อมูลได้')}</div>`; return; } HOL.data = j; if (S.data.view !== 'hol') return; }
+  const d = HOL.data, t = today();
+  v.innerHTML = `<div class="monthnav"><button onclick="HOL.year=String(+HOL.year-1);viewHol()" aria-label="ปีก่อน">‹</button><b>ปี ${+HOL.year + 543}</b><button onclick="HOL.year=String(+HOL.year+1);viewHol()" aria-label="ปีถัดไป">›</button></div>
+    ${d.canEdit ? `<div class="card"><h2>เพิ่มวันหยุดประเพณีบริษัท</h2><div class="grid2"><input type="date" id="hdDate" class="inp" aria-label="วันที่"><input id="hdName" class="inp" placeholder="ชื่อวันหยุด เช่น วันสงกรานต์" aria-label="ชื่อวันหยุด"></div>
+      <div class="btns" style="margin-top:10px"><button class="btn" onclick="holSave()">บันทึกวันหยุด</button></div>
+      <p class="muted" style="margin:8px 0 0">บันทึกลงแท็บ Holidays ในชีต (แก้ในชีตโดยตรงก็ได้) · การอัปโหลดตารางกะจะเพิ่มวันสีส้มให้อัตโนมัติ</p></div>` : ''}
+    <div class="card"><h2>วันหยุดบริษัท ${d.items.length} วัน</h2>
+      ${d.items.length ? d.items.map(h => { const [y, mo, dd] = h.date.split('-').map(Number), op = HOL.open[h.date];
+        return `<div class="holrow"><div class="hd"><b>${dd}</b><small>${TH_M[mo - 1]}</small></div><div class="hn"><b>${esc(h.name)}</b><small>${TH_D[dow(h.date)]} ${thDate(h.date)}${h.date < t ? ' · ผ่านมาแล้ว' : ''}</small></div>
+          <button class="pill" style="border:0;background:#FFE8CC;color:#9A3412" onclick="HOL.open['${h.date}']=!HOL.open['${h.date}'];viewHol()">มาทำงาน ${h.workers.length} คน ${op ? '▲' : '▼'}</button>
+          ${d.canEdit ? `<button class="btn sm sec" onclick="holDel('${h.date}',${jsq(h.name)})" aria-label="ลบ">ลบ</button>` : ''}</div>
+          ${op ? `<div class="hwlist">${h.workers.length ? h.workers.map(w => `<div>${esc(w.name)} <span class="muted">· ${esc(w.shift)} · ${esc(w.site || w.dept)}</span></div>`).join('') : '<div class="muted">ไม่มีผู้มาทำงานตามตารางกะ</div>'}</div>` : ''}`; }).join('')
+        : '<div class="empty" style="padding:18px">ยังไม่มีวันหยุดบริษัทในปีนี้</div>'}</div>`;
+}
+async function holSave() {
+  const date = $('#hdDate').value, name = $('#hdName').value.trim();
+  if (!date) return toast('กรุณาเลือกวันที่');
+  const j = await call('holidaySave', { date, name }, { allowFail: true });
+  if (!j.ok) return toast(j.error || 'บันทึกไม่สำเร็จ');
+  toast('บันทึกวันหยุดแล้ว'); HOL.data = null; S.ros.data = null; RD.data = null; SS.week = SS.month = null; viewHol();
+}
+function holDel(date, name) {
+  sheet(`<h3>ลบวันหยุด ${esc(name)}?</h3><p class="muted">${thDate(date)} — ตารางกะวันนั้นจะไม่ถือเป็นวันหยุดบริษัทอีก</p>
+    <div class="btns"><button class="btn sec" onclick="closeSheet()">ยกเลิก</button><button class="btn danger" onclick="holDelOk('${date}')">ลบ</button></div>`);
+}
+async function holDelOk(date) { closeSheet(); const j = await call('holidaySave', { date, remove: true }, { allowFail: true }); if (!j.ok) return toast(j.error || 'ลบไม่สำเร็จ'); toast('ลบแล้ว'); HOL.data = null; S.ros.data = null; RD.data = null; SS.week = SS.month = null; viewHol(); }
+
 /* ==================================================================
  *  ธุรการ: ดึง/เช็คข้อมูลที่อนุมัติแล้วไปคีย์เว็บ HR (ใช้แทน Power Automate ชั่วคราว)
  * ================================================================== */
@@ -1739,7 +1785,8 @@ async function demoApi(a, d) {
   const canLv = r => r.empId !== me.empId && (admin || db.emps.find(e => e.empId === r.empId).approvers.includes(me.empId));
   const demoPeople = (scope, dept) => { let p = scope === 'team' && (appr || me.role === 'ธุรการ') ? (admin || me.role === 'ธุรการ' ? db.emps : team.concat(me)) : scope === 'dept' ? db.emps.filter(e => e.deptId === me.deptId) : [me];
     if (dept) p = p.filter(e => e.deptId === dept); return p.filter((e, i, a) => a.indexOf(e) === i).sort((x, y) => (x.dept + x.empId).localeCompare(y.dept + y.empId)); };
-  const demoCell = (e, x) => { const s = Object.assign({}, db.shiftOf(e, x)), lv = db.lvs.find(r => r.empId === e.empId && r.from <= x && r.to >= x && (/^รอ/.test(r.status) || r.status === 'อนุมัติ'));
+  const DEMO_HOL = { [addDays(t, 2)]: 'วันหยุดบริษัท (ตัวอย่าง)', [addDays(t, -5)]: 'วันพ่อแห่งชาติ (ตัวอย่าง)' };
+  const demoCell = (e, x) => { const s = Object.assign({}, db.shiftOf(e, x), DEMO_HOL[x] ? { holiday: DEMO_HOL[x] } : {}), lv = db.lvs.find(r => r.empId === e.empId && r.from <= x && r.to >= x && (/^รอ/.test(r.status) || r.status === 'อนุมัติ'));
     const mv = !lv && db.lvs.find(r => r.empId === e.empId && r.from <= x && r.to >= x && (r.status === 'เปลี่ยนวันแล้ว' || /เปลี่ยนวันเป็น/.test(r.note || '')));
     if (lv) s.leave = { id: lv.id, type: lv.typeName, code: lv.typeCode, status: lv.status, time: lv.mode === 'รายชั่วโมง' ? lv.start + '-' + lv.end : '', from: lv.repl ? (db.lvs.find(o => o.id === lv.repl) || {}).from || '' : '' };
     if (mv) { const n = db.lvs.find(r => r.repl === mv.id); if (n) s.moved = { id: mv.id, type: mv.typeName, to: thDate(n.from), toId: n.id, status: n.status }; }
@@ -1755,7 +1802,7 @@ async function demoApi(a, d) {
           : !has ? { mode: 'free', anchor: '', label: 'วันหยุดตามตารางกะ · ระบุเวลา OT' } : { mode: 'after', anchor: sh.end, label: 'OT หลังเลิกงาน ' + sh.end + ' น.' };
         my[x] = sh; }
       return { ok: true, me: { photo: (db.photos || {})[me.empId] || '', empId: me.empId, name: me.name, position: me.position, dept: me.dept, isApprover: appr && !admin || me.role === 'หัวหน้า', isAdmin: admin, isClerk: me.role === 'ธุรการ', canView: appr || me.role === 'ธุรการ', canKey: admin || me.role === 'ธุรการ',
-        roleLabel: admin ? 'Admin' : me.role === 'ธุรการ' ? 'ธุรการ' : me.role === 'หัวหน้า' ? (me.empId === 'M001' ? 'ผู้จัดการ' : 'เจ้าหน้าที่') : 'พนักงาน', approvers: me.approvers.map(name) },
+        empType: me.etype || 'รายวัน', roleLabel: admin ? 'Admin' : me.role === 'ธุรการ' ? 'ธุรการ' : me.role === 'หัวหน้า' ? (me.empId === 'M001' ? 'ผู้จัดการ' : 'เจ้าหน้าที่') : 'พนักงาน', approvers: me.approvers.map(name) },
         team: appr ? team.filter(e => e.empId !== me.empId) : [], myShifts: my, shifts: db.shifts, depts: db.depts.map(x => ({ id: x.id, name: x.name })),
         config: { otBreak: [[5, 1], [2.5, 0.5]], approvalSteps: 2, shiftBack: 7, shiftAhead: 60, swapConsent: true, company: 'บริษัท ตัวอย่าง จำกัด', maxHours: 16, backDays: 31, aheadDays: 31, weeklyCap: CAP, reasons: db.reasons, blockOverlap: true, today: t,
           durations: [0.5, 1, 1.5, 2], windowRule: true, approveNotes: ['อนุมัติตามแผนงาน', 'งานเร่งด่วน อนุมัติ', 'อนุมัติ กรุณาบันทึกงานที่ทำ'], rejectNotes: ['ไม่มีความจำเป็นต้องทำ OT', 'กำลังคนเพียงพอแล้ว', 'เกินงบประมาณ OT', 'ข้อมูลไม่ครบถ้วน กรุณายื่นใหม่', 'ขอให้เลื่อนเป็นวันอื่น'],
@@ -1768,20 +1815,23 @@ async function demoApi(a, d) {
     case 'siteSummary': { const ppl = demoPeople(d.scope || 'dept', d.dept); let days = [];
       if (d.mode === 'month') { const ym = d.month || t.slice(0, 7), n = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate(); for (let i = 1; i <= n; i++) days.push(ym + '-' + String(i).padStart(2, '0')); }
       else days = Array.from({ length: 7 }, (_, i) => addDays(d.start || monday(t), i));
-      const st = {}; ppl.forEach(e => { const k = demoSite(e), x = st[k] = st[k] || { site: k, total: 0, days: days.map(() => ({ work: 0, leave: 0, off: 0 })) }; x.total++;
-        days.forEach((day, i) => { const c = demoCell(e, day), kk = c.leave && !c.leave.time ? 'leave' : c.off ? 'off' : 'work'; x.days[i][kk]++; }); });
+      const st = {}; ppl.forEach(e => { const k = demoSite(e), x = st[k] = st[k] || { site: k, total: 0, days: days.map(() => ({ work: 0, leave: 0, off: 0, holWork: 0 })) }; x.total++;
+        days.forEach((day, i) => { const c = demoCell(e, day), kk = c.leave && !c.leave.time ? 'leave' : c.off ? 'off' : 'work'; x.days[i][kk]++; if (kk === 'work' && c.holiday) x.days[i].holWork++; }); });
       const order = ['วิศวกรรมระบบ', 'วิศวกรรมสิ่งแวดล้อม', 'ธุรการ', 'คัดแยกขยะ', 'บ่อบำบัด'];
-      const sites = Object.values(st).sort((a, b) => order.indexOf(a.site) - order.indexOf(b.site)).map(x => { const sm = f => x.days.reduce((a, y) => a + y[f], 0); return Object.assign(x, { workDays: sm('work'), leaveDays: sm('leave'), offDays: sm('off'), avgWork: Math.round(sm('work') / days.length * 10) / 10 }); });
-      return { ok: true, mode: d.mode, days, total: ppl.length, sites, totals: days.map((_, i) => ({ work: sites.reduce((a, x) => a + x.days[i].work, 0), leave: sites.reduce((a, x) => a + x.days[i].leave, 0), off: sites.reduce((a, x) => a + x.days[i].off, 0) })) }; }
-    case 'rosterDay': { const ppl = demoPeople(d.scope || 'dept', d.dept), out = { ok: true, date: d.date, holiday: '', total: ppl.length, working: 0, groups: [], leave: [], off: [], moved: [], flags: [] }, g = {};
+      const sites = Object.values(st).sort((a, b) => order.indexOf(a.site) - order.indexOf(b.site)).map(x => { const sm = f => x.days.reduce((a, y) => a + y[f], 0); return Object.assign(x, { holWorkDays: sm('holWork'), workDays: sm('work'), leaveDays: sm('leave'), offDays: sm('off'), avgWork: Math.round(sm('work') / days.length * 10) / 10 }); });
+      return { ok: true, mode: d.mode, days, total: ppl.length, sites, totals: days.map((_, i) => ({ work: sites.reduce((a, x) => a + x.days[i].work, 0), leave: sites.reduce((a, x) => a + x.days[i].leave, 0), off: sites.reduce((a, x) => a + x.days[i].off, 0), holWork: sites.reduce((a, x) => a + x.days[i].holWork, 0) })), holidays: days.filter(x => DEMO_HOL[x]), holidayNames: DEMO_HOL }; }
+    case 'holidays': { const ppl = demoPeople('team', ''); return { ok: true, year: d.year, canEdit: admin, items: Object.keys(DEMO_HOL).sort().filter(x => x.startsWith(d.year)).map(x => ({ date: x, name: DEMO_HOL[x], workers: ppl.map(e => ({ e, c: demoCell(e, x) })).filter(o => !o.c.off && !(o.c.leave && !o.c.leave.time)).map(o => ({ empId: o.e.empId, name: o.e.name, dept: o.e.dept, site: demoSite(o.e), shift: o.c.start + '-' + o.c.end })) })) }; }
+    case 'holidaySave': if (d.remove) delete DEMO_HOL[d.date]; else DEMO_HOL[d.date] = d.name || 'วันหยุดบริษัท'; return { ok: true };
+    case 'rosterDay': { const ppl = demoPeople(d.scope || 'dept', d.dept), out = { ok: true, date: d.date, holiday: DEMO_HOL[d.date] || '', total: ppl.length, working: 0, groups: [], leave: [], off: [], moved: [], flags: [], holWork: [] }, g = {};
       ppl.forEach(e => { const c = demoCell(e, d.date), who = { empId: e.empId, name: e.name, dept: e.dept, position: e.role };
         if (c.flag && appr) out.flags.push(Object.assign({ flag: c.flag }, who)); if (c.moved) out.moved.push(Object.assign({ moved: c.moved }, who));
         if (c.leave) out.leave.push(Object.assign({ leave: c.leave }, who)); if (c.leave && !c.leave.time) return;
         if (c.off) { out.off.push(Object.assign({ reason: 'วันหยุด' }, who)); return; }
+        if (c.holiday) out.holWork.push(Object.assign({ shift: c.start + '-' + c.end, site: demoSite(e) }, who));
         (g[c.code] = g[c.code] || Object.assign({}, c, { people: [] })).people.push(Object.assign({ partialLeave: c.leave ? c.leave.time : '' }, who)); out.working++; });
       out.groups = Object.values(g).sort((a, b) => String(a.start).localeCompare(String(b.start)));
       const ss = await demoApi('siteSummary', { mode: 'week', start: d.date, scope: d.scope, dept: d.dept });
-      out.bySite = ss.sites.map(x => Object.assign({ site: x.site, total: x.total }, x.days[0])); out.counts = ss.totals[0]; return out; }
+      out.bySite = ss.sites.map(x => Object.assign({ site: x.site, total: x.total }, x.days[0])); out.counts = Object.assign({}, ss.totals[0], { holWork: out.holWork.length }); return out; }
     case 'leaveCheck': { const issues = []; const m = d.month || t.slice(0, 7); demoPeople('team').forEach(e => { for (let i = 1; i <= 31; i++) { const x = m + '-' + String(i).padStart(2, '0'); const c = demoCell(e, x); if (c.flag) issues.push({ date: x, name: e.name, code: c.code, issue: c.flag }); } });
       const kinds = {}; issues.forEach(x => { kinds[x.issue.split(' (')[0]] = (kinds[x.issue.split(' (')[0]] || 0) + 1; }); return { ok: true, count: issues.length, kinds, issues }; }
     case 'moveLeave': { const old = db.lvs.find(x => x.id === d.id && x.empId === me.empId); if (!old) return { ok: false, error: 'ไม่พบใบลาเดิม' };
@@ -1802,7 +1852,7 @@ async function demoApi(a, d) {
         return { ok: true, empId: id, name: e.name, req, warning: w > CAP ? 'OT สัปดาห์นี้รวม ' + w + ' ชม. เกิน ' + CAP + ' ชม./สัปดาห์' : '', notice: byHead ? '' : 'ส่งแจ้งเตือนถึงผู้อนุมัติ (' + name(e.approvers[0]) + ') แล้ว — จำลอง' }; }) }; }
     case 'myList': return { ok: true, items: db.reqs.filter(r => r.empId === me.empId).slice().reverse() };
     case 'myShiftReqs': return { ok: true, items: db.scs.filter(r => r.empId === me.empId || r.peerId === me.empId).slice().reverse(), toMe: db.scs.filter(r => r.peerId === me.empId && r.status === 'รอเพื่อนตอบรับ') };
-    case 'peers': return { ok: true, date: d.date, mine: db.shiftOf(me, d.date), items: db.emps.filter(e => e.deptId === me.deptId && e.empId !== me.empId).map(e => ({ empId: e.empId, name: e.name, position: e.position, shift: db.shiftOf(e, d.date) })) };
+    case 'peers': return { ok: true, date: d.date, mine: db.shiftOf(me, d.date), items: db.emps.filter(e => e.deptId === me.deptId && e.empId !== me.empId && (e.etype || 'รายวัน') === (me.etype || 'รายวัน')).map(e => ({ empId: e.empId, name: e.name, position: e.position, shift: db.shiftOf(e, d.date) })) };
     case 'submitShift': { if (!String(d.reason || '').trim()) return { ok: false, error: 'กรุณาระบุเหตุผล' };
       if (db.scs.find(r => r.date === d.date && (r.empId === me.empId || r.peerId === me.empId) && /^รอ/.test(r.status))) return { ok: false, error: 'มีคำขอเปลี่ยนกะวันนี้ค้างอยู่แล้ว' };
       const o = db.shiftOf(me, d.date), p = d.mode === 'swap' && db.emps.find(x => x.empId === d.peerId), n = p ? db.shiftOf(p, d.date) : db.shifts.find(x => x.code === d.code);
