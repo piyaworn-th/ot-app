@@ -195,6 +195,10 @@
   .holrow .hd b{display:block;font-size:20px}.holrow .hd small{font-size:11.5px}
   .holrow .hn{flex:1;min-width:0}.holrow .hn small{display:block;color:var(--ink3)}
   .hwlist{margin:4px 0 6px 64px;font-size:14px;color:var(--ink2)}.hwlist div{padding:2px 0}
+  .rgrid tr.gsite td{background:var(--accent-soft);color:#0B4A5C;font-weight:700;font-size:13.5px;padding:6px 8px;border-radius:8px;text-align:left}
+  .rgrid tr.gsite td small{font-weight:400;color:var(--ink3);margin-left:4px}
+  .rgrid tr.gpos td{color:var(--ink3);font-size:12px;padding:4px 8px 0;text-align:left;font-weight:600}
+  .hrhead{font-size:12px;color:var(--accent);font-weight:700;margin:6px 0 2px}
   .winbox{display:flex;flex-direction:column;gap:2px;border-radius:12px;padding:12px 14px;background:var(--accent-soft);color:#0B4A5C}
   .winbox span{font-size:14px;color:var(--ink2)}.winbox.hol{background:var(--hol-soft);color:#3F2E9C}
   .durs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -372,7 +376,9 @@ function shiftColor(code, off, start) {
 const hourShort = t => { if (!t) return '-'; const h = +t.slice(0, 2), m = t.slice(3, 5); return m === '00' ? String(h) : h + '.' + m; };
 const shiftShort = s => s.planLeave ? 'ลา' : s.off ? 'หยุด' : hourShort(s.start);
 /* รายการกะสำหรับเลือก: ตัดรหัสซ้ำที่เวลาเดียวกัน และรหัสลา */
-const uniqShifts = () => { const seen = {}; return S.shiftList.filter(s => !s.leave && !/^ล/.test(s.code)).filter(s => { const k = s.off ? 'off' : s.start + '-' + s.end; if (seen[k]) return false; seen[k] = 1; return true; }).sort((a, b) => a.off - b.off || String(a.start).localeCompare(String(b.start))); };
+/* รายวัน = กะตัวอักษรไทย, รายเดือน = รหัสเวลา + OFF (ตามคอลัมน์ grp จากเซิร์ฟเวอร์) */
+const myGrp = () => (S.me && S.me.empType) || '';
+const uniqShifts = () => { const seen = {}, g = myGrp(); return S.shiftList.filter(s => !s.leave && !(String(s.code).length > 1 && /^ล/.test(s.code)) && (!g || !s.grp || s.grp === g)).filter(s => { const k = s.off ? 'off' : s.start + '-' + s.end; if (seen[k]) return false; seen[k] = 1; return true; }).sort((a, b) => a.off - b.off || String(a.start).localeCompare(String(b.start))); };
 const shiftRange = s => s.start ? `${s.start}–${s.end} น.` : 'ไม่ระบุเวลา';
 /* ---------- รูปพนักงาน ---------- */
 function avatar(id, name, size) {
@@ -1058,7 +1064,11 @@ async function viewRos() {
         <div class="w">${TH_D[dow(day)]} ${thShort(day)}${day === t ? '<br><small>วันนี้</small>' : ''}</div>${s.leave && !s.leave.time ? `<span class="code lvchip ${isPend(s.leave.status) ? 'pend' : ''}">ลา</span>` : codeChip(s)}<div>${s.planLeave && !s.leave ? esc(s.name) : shiftText(s)}</div>${day >= addDays(t, -(S.cfg.shiftBack || 7)) ? `<button class="chg" onclick="openShiftChg('${day}')">เปลี่ยน</button>` : ''}
         ${s.leave ? `<div class="lvline">🧳 ${esc(s.leave.type)}${s.leave.time ? ' ' + esc(s.leave.time) : ''} · ${esc(s.leave.status)}${s.leave.from ? ' · ย้ายมาจาก ' + esc(s.leave.from) : ''}</div>` : ''}${s.moved ? `<div class="lvline" style="color:#64748B">↪ ย้ายวันลาไป ${esc(s.moved.to)}</div>` : ''}</div>`; }).join('')}</div>`
     : siteWeekCard() + `<div class="card" style="padding:10px 8px"><h2 style="margin:4px 6px 10px">ตารางกะรายบุคคล</h2>${d.rows.length ? `<table class="rgrid"><thead><tr><th>พนักงาน</th>${d.days.map((day, i) => { const h = d.rows.some(r => r.cells[i] && r.cells[i].holiday); return `<th class="${day === t ? 'today' : ''} ${h ? 'hol' : ''}" ${h ? 'title="วันหยุดบริษัท"' : ''}>${h ? '🎌' : TH_D[dow(day)]}<br>${Number(day.slice(8))}</th>`; }).join('')}</tr></thead>
-        <tbody>${d.rows.map(r => `<tr><td>${esc(r.name)}</td>${r.cells.map((c, i) => rosCell(c, r, d.days[i])).join('')}</tr>`).join('')}</tbody>
+        <tbody>${(() => { let ls = null, lp = null; return d.rows.map(r => {
+          let h = '';
+          if (r.site !== ls) { h += `<tr class="gsite"><td colspan="${d.days.length + 1}">${esc(r.site || 'ไม่ระบุจุดงาน')} <small>${d.rows.filter(x => x.site === r.site).length} คน</small></td></tr>`; ls = r.site; lp = null; }
+          if (r.position !== lp) { h += `<tr class="gpos"><td colspan="${d.days.length + 1}">${esc(r.position || 'ไม่ระบุตำแหน่ง')}</td></tr>`; lp = r.position; }
+          return h + `<tr><td>${esc(r.name)}</td>${r.cells.map((c, i) => rosCell(c, r, d.days[i])).join('')}</tr>`; }).join(''); })()}</tbody>
         ${d.sum ? `<tfoot><tr><td>ผู้ลา (คน)</td>${d.sum.map((x, i) => `<td style="cursor:pointer" onclick="RD.date='${d.days[i]}';S.ros.view='day';viewRos()">${x.leave || ''}</td>`).join('')}</tr></tfoot>` : ''}</table>` : '<div class="empty">ไม่มีพนักงานในขอบเขตนี้</div>'}</div>`}
     <div class="card"><h2>คำอธิบายสัญลักษณ์</h2><p class="muted" style="margin:-6px 0 10px">ตัวเลขในช่อง คือ เวลาเข้างาน เช่น 8 = 08:00 น. · ช่องสีส้ม 🎌 = มาทำงานวันหยุดประเพณีบริษัท</p><div class="legend" style="margin:0;flex-direction:column;gap:8px">${legend}
       <span><span class="code lvchip">ลา</span> ลาทั้งวัน (อนุมัติแล้ว) · <span class="code lvchip pend">ลา</span> รออนุมัติ</span>
@@ -1252,7 +1262,7 @@ function viewShiftChg() {
 
     <div class="card"><h2><span class="n">${n++}</span>ต้องการ</h2>
       <div class="seg"><button class="${SCV.mode === 'change' ? 'on' : ''}" onclick="SCV.mode='change';viewShiftChg()">เปลี่ยนเป็นกะอื่น</button><button class="${SCV.mode === 'swap' ? 'on' : ''}" onclick="SCV.mode='swap';viewShiftChg()">สลับกะกับเพื่อนร่วมงาน</button></div>
-      ${SCV.mode === 'change' ? `<label class="lbl" style="margin-top:12px">เลือกกะใหม่</label>
+      ${SCV.mode === 'change' ? `<label class="lbl" style="margin-top:12px">เลือกกะใหม่</label><p class="muted" style="margin:-2px 2px 8px">พนักงาน${esc(myGrp())}เลือกได้เฉพาะกะของพนักงาน${esc(myGrp())} ${myGrp() === 'รายวัน' ? '(กะตัวอักษร ก ข ค …)' : '(กะตามเวลา และ OFF)'}</p>
         <div class="team-list" style="max-height:none">${uniqShifts().map(s => { const dis = cur && (s.code === cur.code || (!s.off && s.start === cur.start && s.end === cur.end) || (s.off && cur.off));
           return `<label class="member" style="${dis ? 'opacity:.45' : ''}"><input type="radio" name="scc" ${SCV.code === s.code ? 'checked' : ''} ${dis ? 'disabled' : ''} onchange="SCV.code=${jsq(s.code)};viewShiftChg()">${codeChip(s)}<div class="meta">${s.off ? 'วันหยุด' : esc(shiftRange(s))}${dis ? '<small>กะปัจจุบัน</small>' : ''}</div></label>`; }).join('')}</div>`
       : `<label class="lbl" style="margin-top:12px">เลือกเพื่อนร่วมงานในแผนก (แสดงเวลากะของวันดังกล่าว)</label><p class="muted" style="margin:-2px 2px 8px">สลับกะได้เฉพาะพนักงาน${esc((S.me && S.me.empType) || "")}ด้วยกันเท่านั้น</p>
@@ -1449,7 +1459,7 @@ async function viewKey() {
       <div class="chips">${[['todo', 'ยังไม่คีย์', d.counts.todo], ['done', 'คีย์แล้ว', d.counts.done], ['problem', 'มีปัญหา', d.counts.problem], ['all', 'ทุกสถานะ', '']].map(([x, l, n]) =>
         `<button class="chip ${KEY.state === x ? 'on' : ''}" onclick="KEY.state='${x}';viewKey()">${l}${n !== '' ? ' ' + n : ''}</button>`).join('')}</div>
       <div class="grid2" style="margin-top:10px"><button class="btn sm sec" onclick="keyDownload('xlsx')" ${d.items.length ? '' : 'disabled'}>⬇️ Excel</button><button class="btn sm sec" onclick="keyDownload('csv')" ${d.items.length ? '' : 'disabled'}>⬇️ CSV</button></div>
-      <p class="muted" style="margin:8px 2px 0">แตะค่าในการ์ดเพื่อคัดลอก แล้วไปวางในเว็บ HR · เสร็จแล้วกด "คีย์แล้ว" (Power Automate จะข้ามรายการนี้)</p></div>
+      <p class="muted" style="margin:8px 2px 0">แตะค่าในการ์ดเพื่อคัดลอก แล้วไปวางในเว็บ HR · เสร็จแล้วกด "คีย์แล้ว" (Power Automate จะข้ามรายการนี้)${d.empType && !/ทั้งหมด/.test(d.empType) ? ` · <b>แสดงเฉพาะพนักงาน${esc(d.empType)}</b> (ตั้งค่า HR_KEY_EMP_TYPE)` : ""}</p></div>
     ${d.items.length ? `<p style="display:flex;justify-content:space-between;margin:4px 4px 8px"><span class="muted">${d.total} รายการ${d.total > d.items.length ? ' (แสดง ' + d.items.length + ')' : ''}</span>
       <button class="linkbtn" onclick="keySelAll()">${sel.length === d.items.length ? 'ไม่เลือก' : 'เลือกทั้งหมด'}</button></p>` : ''}
     ${d.items.length ? d.items.map(keyCard).join('') : `<div class="empty"><span class="ic">${KEY.state === 'todo' ? '✅' : '📭'}</span>${KEY.state === 'todo' ? 'คีย์ครบแล้ว ไม่มีรายการค้าง' : 'ไม่มีรายการ'}</div>`}
@@ -1463,15 +1473,20 @@ function keyVal(label, val, note) {
 function keyCard(x) {
   const on = !!KEY.sel[x.requestId], src = { OT: ['OT', 'type'], LEAVE: ['ลา', 'lv'], LEAVE_CANCEL: ['ยกเลิกลา', 'cx'] }[x.source] || [x.source, ''];
   const st = { todo: ['ยังไม่คีย์', 'รออนุมัติ'], done: ['คีย์แล้ว', 'อนุมัติ'], problem: ['มีปัญหา', 'ไม่อนุมัติ'] }[x.state] || ['', ''];
+  const H = x.hr || {};
   const body = x.source === 'OT'
-    ? keyVal('เมนู', x.otMenuType) + keyVal('วันที่', x.otDate) + keyVal('เวลาเริ่ม', x.otStart) + keyVal('เวลาสิ้นสุด', x.otEnd) + keyVal('ชั่วโมง', x.netOt, x.deduct ? `(รวม ${x.rawOt} − พัก ${x.deduct})` : '') + keyVal('เวลากะ', x.workStart ? x.workStart + '-' + x.workEnd : (x.holidayName || (x.isHoliday ? 'วันหยุด' : ''))) + keyVal('เหตุผล', x.reason)
+    ? `<div class="hrhead">ตามหน้า "บันทึกการขอโอที" ในเว็บ HR</div>` + keyVal('วันที่', H.date) + keyVal('ประเภท OT', H.otType) + keyVal('ชื่องาน', H.job) + keyVal('หมายเหตุ', H.note)
+      + keyVal('เริ่มเวลา', H.start) + keyVal('ถึงเวลา', H.end) + keyVal('รวมเวลา', H.total, x.deduct ? `(สุทธิ ${x.netOt} ชม. หลังหักพัก)` : '')
+      + keyVal('กะวันนั้น', x.workStart ? x.workStart + '-' + x.workEnd : (x.holidayName || (x.isHoliday ? 'วันหยุด' : 'ยังไม่มีกะ — ตั้งกะในเว็บ HR ก่อน')))
+    : x.hr ? `<div class="hrhead">ตามหน้า "บันทึกใบลา" ในเว็บ HR${x.source === 'LEAVE_CANCEL' ? ' — ❌ ต้องยกเลิกใบลานี้' : ''}</div>` + keyVal('ความประสงค์ของการลา', H.purpose) + keyVal('เหตุผลในการลา', H.reason)
+      + keyVal('วันที่เริ่มลา', H.from) + keyVal('วันสิ้นสุดการลา', H.to) + keyVal('ชนิดการลา', H.kind) + keyVal('เวลา', H.start ? H.start + '-' + H.end : '') + keyVal('หักเงิน', H.deduct)
     : keyVal('ประเภท', x.leaveType + (x.paid === false ? ' (ไม่ได้รับค่าจ้าง)' : '')) + keyVal('ตั้งแต่', x.dateFrom) + keyVal('ถึง', x.dateTo) + keyVal('รูปแบบ', x.period + (x.periodStart ? ' ' + x.periodStart + '-' + x.periodEnd : ''))
       + keyVal('จำนวนวัน', x.daysUsed) + keyVal('ชั่วโมง', x.period === 'รายชั่วโมง' ? x.hoursUsed : '') + keyVal(x.source === 'LEAVE_CANCEL' ? 'หมายเหตุ' : 'เหตุผล', x.reason) + keyVal('แทนใบลา', x.replacesId);
   return `<div class="req keyc ${on ? 'sel' : ''}" onclick="KEY.sel[${jsq(x.requestId)}]=!KEY.sel[${jsq(x.requestId)}];viewKey()">
     <input type="checkbox" ${on ? 'checked' : ''} style="margin-top:4px" tabindex="-1" aria-label="เลือก">
     <div class="body">
       <div class="top"><span class="time"><span class="pill ${src[1]}">${src[0]}</span> ${esc(x.empName)}</span><span class="pill ${st[1]}">${st[0]}</span></div>
-      ${keyVal('รหัสพนักงาน', x.empId)}${body}
+      ${keyVal('รหัสพนักงาน (เลือกในรายชื่อซ้ายมือ)', x.empId)}${body}
       <div class="foot"><span>${esc(x.requestId)}</span><span>· อนุมัติ ${esc(x.approvedBy || '-')} ${esc(x.approvedAt || '')}</span>${x.keyedAt ? `<span>· ${esc(x.keyFlag.replace(/^MANUAL_PROBLEM: /, '⚠️ ').replace(/^(MANUAL_DONE|PA_SYNCED|PA_CANCEL_DONE)$/, 'คีย์แล้ว'))} ${esc(x.keyedAt)}</span>` : ''}</div>
       <div class="actions">${x.state === 'todo' ? `<button class="btn sm sec" onclick="event.stopPropagation();keyMark([${jsq(x.requestId)}],'problem')">มีปัญหา</button><button class="btn sm" onclick="event.stopPropagation();keyMark([${jsq(x.requestId)}],'done')">${x.source === 'LEAVE_CANCEL' ? 'ยกเลิกในเว็บ HR แล้ว' : 'คีย์แล้ว'}</button>`
         : `<button class="btn sm ghost" onclick="event.stopPropagation();keyMark([${jsq(x.requestId)}],'todo')">ย้อนเป็นยังไม่คีย์</button>`}</div>
@@ -1493,18 +1508,24 @@ function copyText(t) {
 }
 function fallbackCopy(t, done) { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('ไม่สามารถคัดลอกได้'); } a.remove(); }
 async function keyDownload(fmt) {
-  const d = KEY.data, head = ['ประเภท', 'เลขที่คำขอ', 'รหัสพนักงาน', 'ชื่อ-สกุล', 'แผนก', 'เมนู OT / ประเภทลา', 'วันที่ / ตั้งแต่', 'ถึง', 'เวลาเริ่ม', 'เวลาสิ้นสุด', 'ชั่วโมงสุทธิ', 'จำนวนวัน', 'รูปแบบ', 'เหตุผล', 'อนุมัติโดย', 'อนุมัติเมื่อ', 'สถานะคีย์'];
-  const rows = d.items.map(x => [x.source === 'OT' ? 'OT' : x.source === 'LEAVE' ? 'ลา' : 'ยกเลิกลา', x.requestId, x.empId, x.empName, x.dept, x.source === 'OT' ? x.otMenuType : x.leaveType,
-    x.otDate || x.dateFrom, x.dateTo || '', x.otStart || x.periodStart || '', x.otEnd || x.periodEnd || '', x.source === 'OT' ? x.netOt : (x.period === 'รายชั่วโมง' ? x.hoursUsed : ''), x.daysUsed || '',
-    x.period || '', x.reason || '', x.approvedBy || '', x.approvedAt || '', { todo: 'ยังไม่คีย์', done: 'คีย์แล้ว', problem: 'มีปัญหา' }[x.state] || '']);
+  // คอลัมน์เรียงตามหน้าจอเว็บ HR (Tiger eHR) — วันที่เป็น พ.ศ. dd/mm/ปปปป
+  const d = KEY.data, st = x => ({ todo: 'ยังไม่คีย์', done: 'คีย์แล้ว', problem: 'มีปัญหา' }[x.state] || '');
+  const otHead = ['รหัสพนักงาน', 'ชื่อ-สกุล', 'วันที่', 'ประเภท OT', 'ชื่องาน', 'หมายเหตุ', 'เริ่มเวลา', 'ถึงเวลา', 'รวมเวลา', 'ชั่วโมงสุทธิ', 'เลขที่คำขอ', 'อนุมัติโดย', 'สถานะการคีย์'];
+  const lvHead = ['รายการ', 'รหัสพนักงาน', 'ชื่อ-สกุล', 'ความประสงค์ของการลา', 'เหตุผลในการลา', 'ชื่อผู้รับมอบหมายงาน', 'วันที่เริ่มลา', 'วันสิ้นสุดการลา', 'ชนิดการลา', 'จากเวลา', 'ถึงเวลา', 'หักเงิน', 'เลขที่คำขอ', 'อนุมัติโดย', 'สถานะการคีย์'];
+  const ot = d.items.filter(x => x.source === 'OT').map(x => { const H = x.hr || {}; return [H.empId || x.empId, x.empName, H.date, H.otType, H.job, H.note, H.start, H.end, H.total, x.netOt, x.requestId, x.approvedBy || '', st(x)]; });
+  const lv = d.items.filter(x => x.source !== 'OT').map(x => { const H = x.hr || {}; return [x.source === 'LEAVE_CANCEL' ? 'ยกเลิกใบลา' : 'บันทึกใบลา', H.empId || x.empId, x.empName, H.purpose, H.reason, H.delegate, H.from, H.to, H.kind, H.start, H.end, H.deduct, x.requestId, x.approvedBy || '', st(x)]; });
   const name = 'คีย์HR_' + S.data.month + '_' + KEY.state;
   if (fmt === 'csv') {
-    const csv = '﻿' + [head].concat(rows).map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
-    return dlBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), name + '.csv');
+    const toCsv = rows => rows.map(r => r.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+    if (ot.length) dlBlob(new Blob(['\ufeff' + toCsv([otHead].concat(ot))], { type: 'text/csv;charset=utf-8' }), name + '_OT.csv');
+    if (lv.length) setTimeout(() => dlBlob(new Blob(['\ufeff' + toCsv([lvHead].concat(lv))], { type: 'text/csv;charset=utf-8' }), name + '_ลา.csv'), 400);
+    return;
   }
   try { await loadXLSX(); } catch (e) { return toast(e.message); }
-  const ws = XLSX.utils.aoa_to_sheet([head].concat(rows)); ws['!cols'] = head.map((h, i) => ({ wch: [8, 14, 12, 22, 22, 26, 12, 12, 9, 9, 10, 9, 10, 30, 18, 18, 10][i] }));
-  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'คีย์ HR');
+  const wb = XLSX.utils.book_new();
+  const add = (head, rows, title, w) => { const ws = XLSX.utils.aoa_to_sheet([head].concat(rows)); ws['!cols'] = w.map(x => ({ wch: x })); XLSX.utils.book_append_sheet(wb, ws, title); };
+  add(otHead, ot, 'บันทึกการขอโอที', [12, 24, 12, 24, 8, 30, 9, 9, 9, 10, 14, 18, 12]);
+  add(lvHead, lv, 'บันทึกใบลา', [11, 12, 24, 22, 30, 16, 12, 12, 14, 9, 9, 10, 14, 18, 12]);
   dlBlob(new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name + '.xlsx');
 }
 function dlBlob(blob, name) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(u); a.remove(); }, 1500); }
@@ -1810,7 +1831,9 @@ async function demoApi(a, d) {
         leave: balance(me, t.slice(0, 4)), peerCount: db.scs.filter(r => r.peerId === me.empId && r.status === 'รอเพื่อนตอบรับ').length, pendingCount: appr ? db.reqs.concat(db.lvs, db.scs).filter(r => r.status === 'รออนุมัติ' && canLv(r)).length : 0 }; }
     case 'shiftOn': { const map = {}; team.concat(me).forEach(e => map[e.empId] = db.shiftOf(e, d.date)); return { ok: true, date: d.date, map }; }
     case 'roster': { const days = Array.from({ length: 7 }, (_, i) => addDays(d.start, i));
-      const rows = demoPeople(d.scope, d.dept).map(e => ({ empId: e.empId, name: e.name, dept: e.dept, cells: days.map(x => demoCell(e, x)) }));
+      const SO = ['วิศวกรรมระบบ', 'วิศวกรรมสิ่งแวดล้อม', 'ธุรการ', 'คัดแยกขยะ', 'บ่อบำบัด'], PO = [...new Set(db.emps.map(e => e.position || e.role))];
+      const rows = demoPeople(d.scope, d.dept).map(e => ({ empId: e.empId, name: e.name, dept: e.dept, site: demoSite(e), position: e.position || e.role, cells: days.map(x => demoCell(e, x)) }))
+        .sort((a, b) => (SO.indexOf(a.site) + 99) % 99 - (SO.indexOf(b.site) + 99) % 99 || PO.indexOf(a.position) - PO.indexOf(b.position) || a.empId.localeCompare(b.empId));
       return { ok: true, days, rows, sum: days.map((x, i) => ({ leave: rows.filter(r => r.cells[i].leave && !r.cells[i].leave.time).length })), flags: appr ? rows.reduce((a, r) => a + r.cells.filter(c => c.flag).length, 0) : 0 }; }
     case 'siteSummary': { const ppl = demoPeople(d.scope || 'dept', d.dept); let days = [];
       if (d.mode === 'month') { const ym = d.month || t.slice(0, 7), n = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate(); for (let i = 1; i <= n; i++) days.push(ym + '-' + String(i).padStart(2, '0')); }
@@ -1869,9 +1892,13 @@ async function demoApi(a, d) {
         .concat(db.lvs.filter(r => r.status === 'อนุมัติ').map(r => ({ source: 'LEAVE', requestId: r.id, empId: r.empId, empName: r.name, dept: r.dept, date: r.from, leaveType: r.typeName, paid: r.paid, dateFrom: fd(r.from), dateTo: fd(r.to),
           period: r.mode, periodStart: r.start, periodEnd: r.end, daysUsed: r.days, hoursUsed: r.hours, reason: r.reason, approvedBy: r.by, approvedAt: fd(r.from), state: r.key || 'todo', keyFlag: r.keyFlag || '', keyedAt: r.keyAt || '' })))
         .filter(x => !d.month || x.date.startsWith(d.month));
+      const be = x => x ? x.slice(8, 10) + '/' + x.slice(5, 7) + '/' + (+x.slice(0, 4) + 543) : '', hm = h => String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.round(h % 1 * 60)).padStart(2, '0');
+      recs.forEach(x => { x.hr = x.source === 'OT' ? { empId: x.empId, date: be(x.date), otType: x.otMenuType, job: '-', note: x.reason, start: x.otStart, end: x.otEnd, total: hm(x.rawOt) }
+        : { empId: x.empId, purpose: x.leaveType, reason: x.reason, delegate: '', from: be(x.date), to: be(x.date), kind: x.period === 'รายชั่วโมง' ? 'ลาเป็นชั่วโมง' : 'ลาเต็มวัน', start: x.periodStart || '', end: x.periodEnd || '', deduct: x.paid === false ? 'หักเงิน' : 'ไม่หักเงิน' }; });
+      const dailyIds = new Set(db.emps.filter(e => (e.etype || 'รายวัน') === 'รายวัน').map(e => e.empId)); for (let i = recs.length - 1; i >= 0; i--) if (!dailyIds.has(recs[i].empId)) recs.splice(i, 1);
       const cnt = st => recs.filter(x => x.state === st).length;
       const items = recs.filter(x => (d.state === 'all' || x.state === (d.state || 'todo')) && (d.kind === 'all' || !d.kind || (d.kind === 'ot' ? x.source === 'OT' : d.kind === 'leave' ? x.source === 'LEAVE' : false)));
-      return { ok: true, counts: { todo: cnt('todo'), done: cnt('done'), problem: cnt('problem') }, total: items.length, items }; }
+      return { ok: true, empType: 'รายวัน', counts: { todo: cnt('todo'), done: cnt('done'), problem: cnt('problem') }, total: items.length, items }; }
     case 'keyMark': { const at = new Date().toLocaleString('th-TH') + ' โดย ' + me.name; return { ok: true, results: d.ids.map(id => { const r = db.reqs.concat(db.lvs).find(x => x.id === id); if (!r) return { id, ok: false };
       r.key = d.state === 'todo' ? '' : d.state; r.keyFlag = d.state === 'problem' ? 'MANUAL_PROBLEM: ' + d.reason : d.state === 'done' ? 'MANUAL_DONE' : ''; r.keyAt = r.key ? at : ''; return { id, ok: true }; }) }; }
     case 'pending': return { ok: true, items: appr ? db.reqs.concat(db.lvs, db.scs).filter(r => r.status === 'รออนุมัติ' && canLv(r)) : [] };
