@@ -28,8 +28,8 @@
   button{cursor:pointer}
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-  header{background:linear-gradient(135deg,var(--brand) 0%,var(--brand2) 100%);color:#fff;padding:calc(14px + var(--safe-t)) 18px 24px;border-radius:0 0 22px 22px}
-  header .co{font-size:12.5px;opacity:.7;margin-bottom:6px}
+  header{background:linear-gradient(135deg,var(--brand) 0%,var(--brand2) 100%);color:#fff;padding:calc(10px + var(--safe-t)) 16px 18px;border-radius:0 0 18px 18px}
+  header .co{font-size:12px;opacity:.7;margin-bottom:4px}
   header .row{display:flex;align-items:center;gap:12px}
   .av{display:inline-grid;place-items:center;border-radius:50%;background:#D5EAF0;color:#0B3B4F;font-weight:700;flex:none;overflow:hidden;line-height:1}
   .av img{width:100%;height:100%;object-fit:cover;display:block}
@@ -37,17 +37,17 @@
   .avbtn .cam{position:absolute;right:-3px;bottom:-3px;background:#fff;color:#14342B;border-radius:50%;width:20px;height:20px;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.25)}
   .avbtn .cam svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2}
   .who{display:flex;align-items:center;gap:8px;font-weight:600}
-  header h1{font-size:18px;margin:0;font-weight:600;line-height:1.3}
-  header .sub{font-size:13px;opacity:.78}
+  header h1{font-size:16px;margin:0;font-weight:600;line-height:1.3}
+  header .sub{font-size:12px;opacity:.78}
   header .role{margin-left:auto;font-size:12px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.15);white-space:nowrap}
   .demo-bar{background:#FFF6D6;color:#6B5310;font-size:13px;padding:7px 12px;display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
   .demo-bar button{border:1px solid #D8C27A;background:#fff;border-radius:99px;padding:2px 10px;font-size:12.5px}
   .demo-bar button.on{background:#6B5310;color:#fff;border-color:#6B5310}
 
   main{padding:0 14px calc(96px + var(--safe-b));margin:-10px auto 0;position:relative;max-width:620px}
-  .card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);border:1px solid #EDF1F4;padding:16px;margin-bottom:12px}
-  .card h2{font-size:16px;margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:8px}
-  .card h2 .n{width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:13px;display:grid;place-items:center;font-weight:700;flex:none}
+  .card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);border:1px solid #EDF1F4;padding:14px;margin-bottom:10px}
+  .card h2{font-size:14.5px;margin:0 0 8px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h2 .n{width:20px;height:20px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:13px;display:grid;place-items:center;font-weight:700;flex:none}
   .lbl{display:block;font-size:13.5px;color:var(--ink2);margin:0 0 6px}
   .muted{color:var(--ink3);font-size:13.5px}
 
@@ -61,7 +61,7 @@
   .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
   .chip.hint{border-color:var(--accent);color:var(--accent);font-weight:600}
   .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--muted-soft);border-radius:12px;padding:4px}
-  .seg button{border:0;background:transparent;border-radius:9px;padding:9px 6px;font-weight:500;color:var(--ink2);min-height:42px}
+  .seg button{border:0;background:transparent;border-radius:9px;padding:6px 6px;font-weight:500;color:var(--ink2);min-height:36px;font-size:14.5px}
   .seg button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
 
   .shiftbox{display:flex;gap:10px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--muted-soft);font-size:14.5px}
@@ -69,7 +69,7 @@
   .code{display:inline-grid;place-items:center;min-width:34px;height:28px;padding:0 6px;border-radius:7px;font-weight:700;font-size:13.5px;color:#fff;flex:none}
 
   .hours{display:flex;align-items:baseline;gap:8px;padding:14px;border-radius:12px;background:var(--accent-soft);margin-top:12px;flex-wrap:wrap}
-  .hours b{font-size:32px;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+  .hours b{font-size:26px;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
   .hours span{color:var(--ink2);font-size:14px}
   .hours.err{background:var(--bad-soft)} .hours.err b{color:var(--bad)}
   .warn-line{margin-top:10px;font-size:14px;color:var(--bad);background:var(--bad-soft);border-radius:10px;padding:8px 12px}
@@ -182,7 +182,7 @@
   .sync{position:fixed;top:8px;right:10px;z-index:30;background:rgba(20,52,43,.85);color:#fff;font-size:12px;border-radius:99px;padding:3px 10px}
 
   .monthnav{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:6px;margin-bottom:12px}
-  .monthnav button{border:0;background:transparent;width:44px;height:40px;border-radius:10px;font-size:22px;color:var(--ink2)}
+  .monthnav button{border:0;background:transparent;width:40px;height:34px;border-radius:10px;font-size:22px;color:var(--ink2)}
   .monthnav b{font-weight:600;text-align:center}
   .tsel{font-variant-numeric:tabular-nums}
   .inp.fixed{display:flex;align-items:center;gap:6px;background:var(--muted-soft);color:var(--ink2);font-variant-numeric:tabular-nums}.inp.fixed small{color:var(--ink3)}
@@ -208,7 +208,7 @@
   .fsbtn{margin-left:8px;border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:99px;padding:4px 10px;font-weight:700;font-size:14px}
   .stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
   .stats.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .stats.s3 .stat{text-align:center;padding:12px 6px}.stats.s3 .stat small{justify-content:center}.stats.s3 .stat b{font-size:30px}
+  .stats.s3 .stat{text-align:center;padding:12px 6px}.stats.s3 .stat small{justify-content:center}.stats.s3 .stat b{font-size:26px}
   .stat.k-work{background:linear-gradient(180deg,#E3F6EF,#fff)}.stat.k-leave{background:linear-gradient(180deg,#FCE8EC,#fff)}.stat.k-off{background:linear-gradient(180deg,#EAEFF3,#fff)}
   .stat.k-work b{color:var(--ok)}.stat.k-leave b{color:var(--bad)}.stat.k-off b{color:var(--muted)}
   table.sitet{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
@@ -228,7 +228,7 @@
   table.mgrid td small{display:block;color:var(--bad);font-size:10.5px;line-height:1}
   .stat{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:13px 14px}
   .stat small{color:var(--ink2);font-size:13.5px;display:flex;align-items:center;gap:6px}
-  .stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums;line-height:1.25;margin-top:2px}
+  .stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums;line-height:1.25;margin-top:2px}
   .stat b em{font-style:normal;font-size:14px;color:var(--ink3);font-weight:500;margin-left:3px}
   .dot{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
   .filters{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
@@ -616,8 +616,8 @@ function header(minimal) {
   const me = S.me;
   const demo = DEMO ? `<div class="demo-bar">โหมดตัวอย่าง · มุมมอง
       ${[['A001', 'Admin'], ['C001', 'ธุรการ'], ['S001', 'หัวหน้า'], ['E001', 'พนักงาน'], ['NEW', 'ยังไม่ลงทะเบียน']].map(([k, l]) => `<button class="${DEMO_USER === k ? 'on' : ''}" onclick="demoSwitch('${k}')">${l}</button>`).join('')}</div>` : '';
-  return demo + `<header>${S.cfg ? `<div class="co">${esc(S.cfg.company)} · ระบบ OT / ลา</div>` : ''}<div class="row">
-      ${me ? `<button class="avbtn" onclick="openPhoto(${jsq(me.empId)}, ${jsq(me.name)})" aria-label="เปลี่ยนรูป">${avatar(me.empId, me.name, 46)}<span class="cam">${CAM}</span></button>` : '<span class="av" style="width:46px;height:46px">?</span>'}
+  return demo + `<header>${S.cfg && S.cfg.company ? `<div class="co">${esc(S.cfg.company)}</div>` : ''}<div class="row">
+      ${me ? `<button class="avbtn" onclick="openPhoto(${jsq(me.empId)}, ${jsq(me.name)})" aria-label="เปลี่ยนรูป">${avatar(me.empId, me.name, 38)}<span class="cam">${CAM}</span></button>` : '<span class="av" style="width:38px;height:38px">?</span>'}
       <div><h1>${me ? esc(me.name) : 'ระบบขอ OT'}</h1><div class="sub">${me ? esc(me.empId + ' · ' + (me.position ? me.position + ' · ' : '') + me.dept) : 'กรุณาลงทะเบียน'}</div></div>
       ${me && !minimal ? `<span class="role">${esc(me.roleLabel || (me.isAdmin ? 'Admin' : me.isApprover ? 'หัวหน้า' : 'พนักงาน'))}</span>` : ''}
       <button class="fsbtn" onclick="cycleFont()" aria-label="ปรับขนาดตัวอักษร">ก${['', '+', '++'][FS.i]}</button>
@@ -1058,7 +1058,7 @@ async function viewRos() {
         <div class="w">${TH_D[dow(day)]} ${thShort(day)}${day === t ? '<br><small>วันนี้</small>' : ''}</div>${s.leave && !s.leave.time ? `<span class="code lvchip ${isPend(s.leave.status) ? 'pend' : ''}">ลา</span>` : codeChip(s)}<div>${s.planLeave && !s.leave ? esc(s.name) : shiftText(s)}</div>${day >= addDays(t, -(S.cfg.shiftBack || 7)) ? `<button class="chg" onclick="openShiftChg('${day}')">เปลี่ยน</button>` : ''}
         ${s.leave ? `<div class="lvline">🧳 ${esc(s.leave.type)}${s.leave.time ? ' ' + esc(s.leave.time) : ''} · ${esc(s.leave.status)}${s.leave.from ? ' · ย้ายมาจาก ' + esc(s.leave.from) : ''}</div>` : ''}${s.moved ? `<div class="lvline" style="color:#64748B">↪ ย้ายวันลาไป ${esc(s.moved.to)}</div>` : ''}</div>`; }).join('')}</div>`
     : siteWeekCard() + `<div class="card" style="padding:10px 8px"><h2 style="margin:4px 6px 10px">ตารางกะรายบุคคล</h2>${d.rows.length ? `<table class="rgrid"><thead><tr><th>พนักงาน</th>${d.days.map((day, i) => { const h = d.rows.some(r => r.cells[i] && r.cells[i].holiday); return `<th class="${day === t ? 'today' : ''} ${h ? 'hol' : ''}" ${h ? 'title="วันหยุดบริษัท"' : ''}>${h ? '🎌' : TH_D[dow(day)]}<br>${Number(day.slice(8))}</th>`; }).join('')}</tr></thead>
-        <tbody>${d.rows.map(r => `<tr><td>${esc(r.name)}<small>${esc(r.dept)}</small></td>${r.cells.map((c, i) => rosCell(c, r, d.days[i])).join('')}</tr>`).join('')}</tbody>
+        <tbody>${d.rows.map(r => `<tr><td>${esc(r.name)}</td>${r.cells.map((c, i) => rosCell(c, r, d.days[i])).join('')}</tr>`).join('')}</tbody>
         ${d.sum ? `<tfoot><tr><td>ผู้ลา (คน)</td>${d.sum.map((x, i) => `<td style="cursor:pointer" onclick="RD.date='${d.days[i]}';S.ros.view='day';viewRos()">${x.leave || ''}</td>`).join('')}</tr></tfoot>` : ''}</table>` : '<div class="empty">ไม่มีพนักงานในขอบเขตนี้</div>'}</div>`}
     <div class="card"><h2>คำอธิบายสัญลักษณ์</h2><p class="muted" style="margin:-6px 0 10px">ตัวเลขในช่อง คือ เวลาเข้างาน เช่น 8 = 08:00 น. · ช่องสีส้ม 🎌 = มาทำงานวันหยุดประเพณีบริษัท</p><div class="legend" style="margin:0;flex-direction:column;gap:8px">${legend}
       <span><span class="code lvchip">ลา</span> ลาทั้งวัน (อนุมัติแล้ว) · <span class="code lvchip pend">ลา</span> รออนุมัติ</span>
