@@ -184,6 +184,9 @@
   .monthnav{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:6px;margin-bottom:12px}
   .monthnav button{border:0;background:transparent;width:44px;height:40px;border-radius:10px;font-size:22px;color:var(--ink2)}
   .monthnav b{font-weight:600;text-align:center}
+  .tsel{font-variant-numeric:tabular-nums}
+  .inp.fixed{display:flex;align-items:center;gap:6px;background:var(--muted-soft);color:var(--ink2);font-variant-numeric:tabular-nums}.inp.fixed small{color:var(--ink3)}
+  .winbox.free{background:var(--muted-soft);color:var(--ink)}
   .winbox{display:flex;flex-direction:column;gap:2px;border-radius:12px;padding:12px 14px;background:var(--accent-soft);color:#0B4A5C}
   .winbox span{font-size:14px;color:var(--ink2)}.winbox.hol{background:var(--hol-soft);color:#3F2E9C}
   .durs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -524,7 +527,7 @@ function applyMe(j, fromCache) {
   S.leave = j.leave || []; S.pendCount = j.pendingCount || 0; S.peerCount = j.peerCount || 0;
   if (fromCache) S.cfg.today = bkkToday();
   const t = today();
-  S.form.date = S.form.date || t;
+  S.form.date = S.form.date || (S.cfg.backDays >= 1 ? addDays(t, -1) : t);   // ส่วนใหญ่บันทึก OT ย้อนหลัง 1 วัน
   S.my.month = S.my.month || t.slice(0, 7);
   S.data.month = S.data.month || t.slice(0, 7);
   S.ros.start = S.ros.start || monday(t);
@@ -547,13 +550,21 @@ function prefetch() {   // boot ให้มาครบแล้ว — เร�
 const otDurs = () => (S.cfg && S.cfg.durations && S.cfg.durations.length) ? S.cfg.durations : [1, 2, 3, 4, 8];
 function otWin() { const f = S.form; if (isAppr() && f.mode === 'team') return { mode: 'free' }; const s = S.myShifts[f.date]; return (s && s.ot) || { mode: 'free' }; }
 function applyWin() {
-  const f = S.form, w = otWin(), m = Math.round((f.dur || otDurs()[0]) * 60);
+  const f = S.form, w = otWin();
+  if (f.dur === 'custom') { if (w.mode === 'after') f.start = w.anchor; if (w.mode === 'before') f.end = w.anchor; return; }
   if (!f.dur) f.dur = otDurs()[Math.min(1, otDurs().length - 1)];
   if (w.mode === 'after') { f.start = w.anchor; f.end = fromMin(toMin(w.anchor) + Math.round(f.dur * 60)); }
   else if (w.mode === 'before') { f.end = w.anchor; f.start = fromMin(toMin(w.anchor) - Math.round(f.dur * 60)); }
   else { f.start = f.start || '08:00'; f.end = fromMin(toMin(f.start) + Math.round(f.dur * 60)); }
 }
 function suggestTimes() { applyWin(); }
+/* ช่องเลือกเวลาแบบล็อก :00 / :30 (ไม่ต้องพิมพ์) — เวลาตามกะ เช่น 08:15 จะแสดงเพิ่มให้ด้วย */
+const HALF_HOURS = Array.from({ length: 48 }, (_, i) => String(Math.floor(i / 2)).padStart(2, '0') + ':' + (i % 2 ? '30' : '00'));
+const snap30 = t => t ? fromMin(Math.round(toMin(t) / 30) * 30) : t;
+function timeSel(val, onch, label, extra) {
+  const opts = [...new Set(HALF_HOURS.concat((extra || []).filter(Boolean), val ? [val] : []))].sort();
+  return `<select class="inp tsel" onchange="${onch}" aria-label="${esc(label)}">${val ? '' : '<option value="">-- เลือกเวลา --</option>'}${opts.map(o => `<option value="${o}" ${o === val ? 'selected' : ''}>${o} น.</option>`).join('')}</select>`;
+}
 function suggestTimesOld() {
   const s = S.myShifts[S.form.date];
   const st = s && !s.off && s.end ? s.end : (s && s.off ? '08:00' : '17:00');
@@ -626,7 +637,7 @@ function viewReq() {
   const f = S.form, c = S.cfg, t = today();
   const team = isAppr() && f.mode === 'team';
   if (!f.dur) applyWin();
-  const win = otWin(), h = calcHours(f.start, f.end), on = otNet(f.start, f.end), bad = h <= 0 || h > c.maxHours || (c.durations && c.durations.length && !c.durations.some(d => Math.abs(d - h) < 0.01));
+  const win = otWin(), h = calcHours(f.start, f.end), on = otNet(f.start, f.end), bad = h <= 0 || h > c.maxHours;
   const overnight = f.start && f.end && toMin(f.end) <= toMin(f.start);
   const myShift = S.myShifts[f.date];
   const conflict = !team ? clientConflict(f.date, f.start, f.end, S.myShifts) : '';
@@ -671,11 +682,15 @@ function viewReq() {
     <div class="card"><h2><span class="n">${n++}</span>เวลา OT</h2>
       ${win.mode !== 'free' ? `<div class="winbox ${win.mode === 'before' ? 'hol' : ''}"><b>${win.mode === 'before' ? '🎌 วันหยุดบริษัท · OT ก่อนเข้างาน' : 'วันทำงานปกติ · OT หลังเลิกงาน'}</b>
         <span>${win.mode === 'before' ? 'ต้องสิ้นสุดภายในเวลาเข้างาน ' + esc(win.anchor) + ' น.' : 'เริ่มต่อจากเวลาเลิกงาน ' + esc(win.anchor) + ' น.'}</span></div>`
-        : `<label class="lbl">เวลาเริ่ม${team ? ' (ใช้กับทุกคนที่เลือก)' : ''}</label><input type="time" class="inp" value="${f.start}" onchange="setStart(this.value)" aria-label="เวลาเริ่ม">
-        ${!team && myShift ? `<p class="muted" style="margin:6px 2px 0">${esc((myShift.ot && myShift.ot.label) || 'ระบุเวลาเริ่ม OT')}</p>` : ''}`}
+        : `<div class="winbox free"><b>${team ? 'บันทึกให้ทีม · ระบุเวลา OT' : esc((myShift && myShift.ot && myShift.ot.label) || 'ระบุเวลา OT')}</b><span>${team ? 'เวลาเดียวกันสำหรับทุกคนที่เลือก' : 'เลือกเวลาเริ่ม แล้วแตะจำนวนชั่วโมง หรือระบุเวลาสิ้นสุดเอง'}</span></div>`}
       <label class="lbl" style="margin-top:12px">ระยะเวลา</label>
-      <div class="durs">${otDurs().map(d => `<button class="dur ${Math.abs(h - d) < 0.01 ? 'on' : ''}" onclick="setDur(${d})"><b>${fmtH(d)}</b><small>ชม.</small></button>`).join('')}</div>
-      <div class="hours ${bad ? 'err' : ''}"><b>${esc(f.start)}–${esc(f.end)}</b><span>${fmtH(on.net)} ชั่วโมง${on.deduct && !bad ? ` (หักพัก ${fmtH(on.deduct)})` : ''}${overnight && !bad ? ' · ข้ามเที่ยงคืน' : ''}${!team && autoT ? ' · ' + esc(autoT) : ''}${bad ? ' · กรุณาเลือกระยะเวลา' : ''}</span></div>
+      <div class="durs">${otDurs().map(d => `<button class="dur ${f.dur !== 'custom' && Math.abs(h - d) < 0.01 ? 'on' : ''}" onclick="setDur(${d})"><b>${fmtH(d)}</b><small>ชม.</small></button>`).join('')}</div>
+      <label class="lbl" style="margin-top:12px">หรือระบุเวลาเอง (มากกว่าปุ่มได้)</label>
+      <div class="grid2">
+        <div><label class="lbl" style="margin:0 0 4px">เริ่ม</label>${win.mode === 'after' ? `<div class="inp fixed">${esc(win.anchor)} น. <small>เลิกงาน</small></div>` : timeSel(f.start, 'setStartC(this.value)', 'เวลาเริ่ม')}</div>
+        <div><label class="lbl" style="margin:0 0 4px">สิ้นสุด</label>${win.mode === 'before' ? `<div class="inp fixed">${esc(win.anchor)} น. <small>เข้างาน</small></div>` : timeSel(f.end, 'setEnd(this.value)', 'เวลาสิ้นสุด', [f.end])}</div>
+      </div>
+      <div class="hours ${bad ? 'err' : ''}"><b>${esc(f.start)}–${esc(f.end)}</b><span>${fmtH(on.net)} ชั่วโมง${on.deduct && !bad ? ` (หักพัก ${fmtH(on.deduct)})` : ''}${overnight && !bad ? ' · ข้ามเที่ยงคืน' : ''}${!team && autoT ? ' · ' + esc(autoT) : ''}${bad ? ' · ต้องมากกว่า 0 และไม่เกิน ' + c.maxHours + ' ชม.' : ''}</span></div>
       ${conflict ? `<div class="warn-line">⚠️ ${esc(conflict)} — กรุณาเลือกเวลานอกกะ</div>` : ''}
     </div>
 
@@ -689,14 +704,17 @@ function viewReq() {
 }
 function setF(k, v) { S.form[k] = v; viewReq(); }
 function teamPhotos() { if (isAppr() && S.form.mode === 'team') ensurePhotos(S.team.map(m => m.empId)); }
-function setDate(d) { S.form.date = d; S.form.type = ''; applyWin(); viewReq(); }
+function setDate(d) { S.form.date = d; S.form.type = ''; if (S.form.dur === 'custom') S.form.dur = 0; applyWin(); viewReq(); }
 function autoOtType() {
   const types = (S.cfg && S.cfg.otTypes) || [], s = S.myShifts[S.form.date];
   if (!types.length || (isAppr() && S.form.mode === 'team')) return '';
-  return s && (s.off || s.holiday) ? types[0] : types[1] || types[0];
+  return s && s.holiday ? types[0] : types[1] || types[0];   // ก่อนเริ่มงาน = เฉพาะวันหยุดประเพณีบริษัท
 }
-function setStart(t) { if (!t) return; S.form.start = t; applyWin(); viewReq(); }
+function setStart(t) { if (!t) return; S.form.start = snap30(t); applyWin(); viewReq(); }
 function setDur(h) { S.form.dur = h; applyWin(); viewReq(); }
+/* ระบุเวลาเอง (เกินปุ่มแนะนำได้ เช่น 17:00–20:00) */
+function setEnd(t) { if (!t) return; S.form.dur = 'custom'; S.form.end = t; applyWin(); viewReq(); }
+function setStartC(t) { if (!t) return; S.form.dur = 'custom'; S.form.start = t; applyWin(); viewReq(); }
 function selAll(on) { const q = S.form.q.trim().toLowerCase(); S.team.filter(m => !q || (m.name + m.empId + m.dept).toLowerCase().includes(q)).forEach(m => S.form.sel[m.empId] = on); viewReq(); }
 let teamShiftLoading = '';
 async function loadTeamShift() {
@@ -875,8 +893,8 @@ function viewLeave() {
         <div class="chips">${[['พรุ่งนี้', addDays(t, 1)], ['วันนี้', t]].map(([l, d]) => `<button class="chip ${f.from === d && (f.to || f.from) === d ? 'on' : ''}" onclick="lvSetFrom('${d}')">${l}</button>`).join('')}
           ${[2, 3, 5].map(k => `<button class="chip" onclick="lvSet('to','${addDays(f.from, k - 1)}')">${k} วัน</button>`).join('')}</div>`
       : `<label class="lbl">วันที่</label><input type="date" class="inp" value="${f.from}" min="${minD}" max="${maxD}" onchange="lvSetFrom(this.value)">
-        <div class="grid2" style="margin-top:10px"><div><label class="lbl">เริ่ม</label><input type="time" class="inp" value="${f.start}" onchange="lvSet('start',this.value)"></div>
-          <div><label class="lbl">สิ้นสุด</label><input type="time" class="inp" value="${f.end}" onchange="lvSet('end',this.value)"></div></div>
+        <div class="grid2" style="margin-top:10px"><div><label class="lbl">เริ่ม</label>${timeSel(f.start, "lvSet('start',this.value)", 'เวลาเริ่ม', lvShiftTimes(f.from))}</div>
+          <div><label class="lbl">สิ้นสุด</label>${timeSel(f.end, "lvSet('end',this.value)", 'เวลาสิ้นสุด', lvShiftTimes(f.from))}</div></div>
         <div class="chips">${[['ครึ่งแรก', 'am'], ['ครึ่งหลัง', 'pm']].map(([l, k]) => { const [a, b] = halfDay(k); return `<button class="chip ${f.start === a && f.end === b ? 'on' : ''}" onclick="lvHalf('${k}')">${l} ${a}–${b}</button>`; }).join('')}</div>
         ${c.leaveBreak ? `<p class="muted" style="margin:8px 2px 0">ไม่นับเวลาพัก ${esc(c.leaveBreak[0])}–${esc(c.leaveBreak[1])} · ${HPD()} ชม. = 1 วัน</p>` : ''}`}
       ${S.myShifts[f.from] ? `<div class="muted" style="margin-top:8px">${thDate(f.from)} · ${S.myShifts[f.from].off ? 'วันหยุด' : 'กะ ' + shiftText(S.myShifts[f.from])}</div>` : ''}
@@ -899,6 +917,7 @@ function viewLeave() {
 }
 function lvSet(k, val) { S.lv.f[k] = val; if (k === 'mode' && val === 'hour') { [S.lv.f.start, S.lv.f.end] = halfDay('am'); } viewLeave(); }
 function lvSetFrom(d) { const f = S.lv.f; const span = f.to && f.to > f.from ? Math.round((Date.parse(f.to) - Date.parse(f.from)) / 864e5) : 0; f.from = d; f.to = addDays(d, span); viewLeave(); }
+function lvShiftTimes(d) { const s = S.myShifts[d], b = (S.cfg && S.cfg.leaveBreak) || []; return [s && s.start, s && s.end].concat(b); }
 function lvHalf(k) { [S.lv.f.start, S.lv.f.end] = halfDay(k); viewLeave(); }
 function compressImage(file, max) {
   return new Promise((resolve, reject) => {
@@ -1731,8 +1750,9 @@ async function demoApi(a, d) {
       m.myList = (await demoApi('myList', {})).items; m.myLeaves = await demoApi('myLeaves', { year: t.slice(0, 4) }); m.myShiftReqs = await demoApi('myShiftReqs', {});
       if (appr) m.pending = await demoApi('pending', {}); return m; }
     case 'me': { const my = {}; for (let i = -31; i <= 31; i++) { const x = addDays(t, i), sh = Object.assign({}, db.shiftOf(me, x), x === addDays(t, 2) ? { holiday: 'วันหยุดบริษัท (ตัวอย่าง)' } : {});
-        const reg = db.shifts.find(z => z.code === me.shift) || {}, st = sh.start || reg.start;
-        sh.ot = sh.holiday && st ? { mode: 'before', anchor: st, label: 'วันหยุดบริษัท · OT ก่อนเข้างาน ' + st + ' น.' } : sh.off || !sh.end ? { mode: 'free', anchor: '', label: 'วันหยุด · ระบุเวลาเริ่ม OT' } : { mode: 'after', anchor: sh.end, label: 'OT หลังเลิกงาน ' + sh.end + ' น.' };
+        const has = !sh.off && sh.start && sh.end;
+        sh.ot = sh.holiday ? (has ? { mode: 'before', anchor: sh.start, label: 'วันหยุดบริษัท · OT ก่อนเข้างาน ' + sh.start + ' น.' } : { mode: 'free', anchor: '', label: 'วันหยุดบริษัท (ตารางกะ: วันหยุด) · ระบุเวลา OT' })
+          : !has ? { mode: 'free', anchor: '', label: 'วันหยุดตามตารางกะ · ระบุเวลา OT' } : { mode: 'after', anchor: sh.end, label: 'OT หลังเลิกงาน ' + sh.end + ' น.' };
         my[x] = sh; }
       return { ok: true, me: { photo: (db.photos || {})[me.empId] || '', empId: me.empId, name: me.name, position: me.position, dept: me.dept, isApprover: appr && !admin || me.role === 'หัวหน้า', isAdmin: admin, isClerk: me.role === 'ธุรการ', canView: appr || me.role === 'ธุรการ', canKey: admin || me.role === 'ธุรการ',
         roleLabel: admin ? 'Admin' : me.role === 'ธุรการ' ? 'ธุรการ' : me.role === 'หัวหน้า' ? (me.empId === 'M001' ? 'ผู้จัดการ' : 'เจ้าหน้าที่') : 'พนักงาน', approvers: me.approvers.map(name) },
